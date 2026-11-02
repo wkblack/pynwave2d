@@ -10,6 +10,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from nwave import *
 import gauges
 import sommerfeld_tail as tail_bc
+from constraint_damping import ConstraintDamping
 
 DEBUG = False
 
@@ -72,6 +73,7 @@ class BSSN(Equations):
         have_d2=True,
         lapse_gauge=None,
         sommerfeld_tail=True,
+        constraint_damping=None,
     ):
         """
         Initialize the BSSN equations.
@@ -95,7 +97,14 @@ class BSSN(Equations):
         lapse_gauge : gauges.LapseGauge
             Lapse gauge from gauges.LAPSE_GAUGES; default 1+log with k = 2.
             A gauge with n_aux = 1 (the telegrapher) adds a 10th evolved field.
+        constraint_damping : constraint_damping.ConstraintDamping or None
+            Optional CAHD / CAMD / CCD terms; None (default) adds nothing.
         """
+        if constraint_damping is not None and not isinstance(
+            constraint_damping, ConstraintDamping
+        ):
+            raise ValueError("constraint_damping must be a ConstraintDamping")
+        self.constraint_damping = constraint_damping
 
         if not isinstance(sommerfeld_tail, (bool, np.bool_)):
             raise ValueError("sommerfeld_tail must be a boolean")
@@ -479,6 +488,25 @@ class BSSN(Equations):
             ad_Gamma_r,
             v,
         )
+        cd = self.constraint_damping
+        if cd is not None and cd.active:
+            # Constraints of this RK stage, unmasked so their derivatives are
+            # clean; the damping window handles the puncture.  Added before
+            # rhs_gauge so CCD feeds the Gamma-driver.
+            ham, mom, gamcon = (np.empty_like(chi) for _ in range(3))
+            BSSN.get_constraints(
+                ham, mom, gamcon, chi, g_rr, g_tt, A_rr, K, Gamma_r,
+                d_chi, d_g_rr, d_g_tt, g.D1.grad(A_rr), d_K, d2_chi,
+                d2_g_tt, r, g.nghost, 0.0, False,
+            )
+            cd.apply(
+                chi_rhs, A_rr_rhs, Gamma_r_rhs, ham, mom, gamcon,
+                g.D1.grad(mom) if cd.c_M else None,
+                chi, g_rr, g_tt, beta_r, d_beta_r, d_chi, d_g_rr, d_g_tt,
+                r, g.dx[0],
+                d_gamcon=g.D1.grad(gamcon) if cd.cahd_form.startswith("lambda") else None,
+                d2_chi=d2_chi,
+            )
         BSSN.rhs_gauge(
             alpha_rhs,
             beta_r_rhs,
@@ -1119,6 +1147,8 @@ class BSSN(Equations):
         d2_g_tt,
         r,
         nghost,
+        r_mask=0.5,
+        mask_ghosts=True,
     ):
 
         inv_g_rr = 1.0 / g_rr
@@ -1149,11 +1179,13 @@ class BSSN(Equations):
         Gamcon[:] = -0.5 * d_g_rr * inv_g_rr2 + Gamma_r + d_g_tt * inv_g_rr * inv_g_tt
 
         for i in range(len(r)):
-            if np.abs(r[i]) < 0.5:
+            if np.abs(r[i]) < r_mask:
                 Ham[i] = 0.0
                 Mom[i] = 0.0
                 Gamcon[i] = 0.0
 
+        if not mask_ghosts:
+            return
         Ham[:nghost] = 0.0
         Ham[-nghost:] = 0.0
         Mom[:nghost] = 0.0

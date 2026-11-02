@@ -11,6 +11,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import bssneqs as bssn
 import bssnutils as butil
 import gauges
+from constraint_damping import build_constraint_damping
 import tomllib
 from nwave import *
 
@@ -93,6 +94,7 @@ def main(parfile):
         have_d2=True,
         lapse_gauge=lapse_gauge,
         sommerfeld_tail=params.get("sommerfeld_tail", True),
+        constraint_damping=build_constraint_damping(params),
     )
     eqs.initialize(g, params)
     require_finite_state(eqs.u, 0, eqs.u_names)
