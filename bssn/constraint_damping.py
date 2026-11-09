@@ -30,13 +30,20 @@ class ConstraintDamping:
     """Switchable CAHD / CAMD / CCD.  All coefficients zero is a no-op."""
 
     CAHD_FORMS = ("metric", "lambda", "lambda2", "principal")
+    # How M_r' is discretized: "d1d1" applies D1 to the computed M_r; "d2"
+    # replaces the principal A_rr'' and K'' parts with direct second-derivative
+    # stencils, as NRPy does when it expands D_(i M_j) symbolically.
+    CAMD_FORMS = ("d1d1", "d2")
 
     def __init__(self, cfl, c_H=0.0, c_M=0.0, c_G=0.0, kappa_C=0.0,
-                 r_inner=0.5, cahd_form="metric"):
+                 r_inner=0.5, cahd_form="metric", camd_form="d1d1"):
         if cahd_form not in self.CAHD_FORMS:
             raise ValueError(f"constraint damping: cahd_form must be one of "
                              f"{self.CAHD_FORMS}")
-        self.cahd_form = cahd_form
+        if camd_form not in self.CAMD_FORMS:
+            raise ValueError(f"constraint damping: camd_form must be one of "
+                             f"{self.CAMD_FORMS}")
+        self.cahd_form, self.camd_form = cahd_form, camd_form
         for name, v in (("cfl", cfl), ("r_inner", r_inner)):
             if not np.isfinite(v) or v < 0.0 or (name == "cfl" and v == 0.0):
                 raise ValueError(f"constraint damping: invalid {name} = {v}")
@@ -63,7 +70,7 @@ class ConstraintDamping:
     def apply(self, chi_rhs, A_rr_rhs, Gamma_r_rhs, ham, mom, gamcon, d_mom,
               chi, g_rr, g_tt, beta_r, d_beta_r, d_chi, d_g_rr, d_g_tt, r, h,
               d_gamcon=None, d2_chi=None):
-        """Add the active terms in place.  d_mom = D1(mom), unused if c_M = 0."""
+        """Add the active terms in place.  d_mom = M_r' (see camd_form), unused if c_M = 0."""
         w = self.window(r)
         ell = h / self.cfl
         if self.c_H:
@@ -95,7 +102,8 @@ def build_constraint_damping(params):
     tab = params.get("constraint_damping")
     if tab is None:
         return None
-    known = {"c_H", "c_M", "c_G", "kappa_C", "r_inner", "cahd_form"}
+    known = {"c_H", "c_M", "c_G", "kappa_C", "r_inner", "cahd_form",
+             "camd_form"}
     bad = set(tab) - known
     if bad:
         raise ValueError(f"[constraint_damping]: unknown keys {sorted(bad)}")

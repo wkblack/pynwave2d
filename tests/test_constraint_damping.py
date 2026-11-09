@@ -197,6 +197,35 @@ class ConstraintDampingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ConstraintDamping(CFL, c_H=1.0, cahd_form="ricci")
 
+    def test_camd_d2_form_uses_direct_second_derivative_stencils(self):
+        """camd_form="d2": at the Nyquist mode D1(D1 u) = 0 while D2 u =
+        -(272/45) u / h^2, so d2 minus d1d1 isolates the principal stencils:
+        (2/3) c_M ell W [D2 A_rr / g_rr - (2/3) D2 K]."""
+        g, r, h = self.g, self.r, self.g.dx[0]
+        nyq = np.where(np.arange(r.size) % 2 == 0, 1.0, -1.0)
+        for field, coef in ((3, 1.0 / 1.2), (4, -2.0 / 3.0)):
+            u = flat(g)
+            u[1][:] = 1.2                           # g_rr != 1 pins the 1/g_rr
+            u[field][:] = EPS * nyq
+            a = rhs_diff(g, u, c_M=0.0625)[3]
+            b = rhs_diff(g, u, c_M=0.0625, camd_form="d2")[3]
+            expected = ((2 / 3) * 0.0625 * self.ell * coef
+                        * (-(272 / 45) / h**2) * EPS * nyq)
+            np.testing.assert_allclose((b - a)[self.ok], expected[self.ok],
+                                       rtol=1e-9, atol=1e-12 * np.abs(expected).max())
+
+    def test_camd_d2_form_matches_d1d1_on_smooth_data(self):
+        g, r = self.g, self.r
+        u = flat(g)
+        u[3][:] = EPS * bump(r, 7.0, 1.2)
+        u[4][:] = EPS * bump(r, 9.0, 1.5)
+        a = rhs_diff(g, u, c_M=0.0625)[3]
+        b = rhs_diff(g, u, c_M=0.0625, camd_form="d2")[3]
+        np.testing.assert_allclose(b[self.ok], a[self.ok],
+                                   atol=1e-4 * np.abs(a).max())
+        with self.assertRaises(ValueError):
+            ConstraintDamping(CFL, c_M=1.0, camd_form="d3")
+
     def test_window_switches_terms_off_at_the_puncture(self):
         cd = ConstraintDamping(CFL, c_H=1.0, r_inner=0.5)
         w = cd.window(np.array([0.025, 0.25, 0.5, 1.0, 2.0]))

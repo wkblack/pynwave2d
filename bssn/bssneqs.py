@@ -501,7 +501,7 @@ class BSSN(Equations):
             )
             cd.apply(
                 chi_rhs, A_rr_rhs, Gamma_r_rhs, ham, mom, gamcon,
-                g.D1.grad(mom) if cd.c_M else None,
+                self._camd_d_mom(cd, g, mom, A_rr, K, g_rr, d_K) if cd.c_M else None,
                 chi, g_rr, g_tt, beta_r, d_beta_r, d_chi, d_g_rr, d_g_tt,
                 r, g.dx[0],
                 d_gamcon=g.D1.grad(gamcon) if cd.cahd_form.startswith("lambda") else None,
@@ -1126,6 +1126,16 @@ class BSSN(Equations):
                 dtu[i] -= gamma[i] * (u[i] - u_ref)
         
         
+    @staticmethod
+    def _camd_d_mom(cd, g, mom, A_rr, K, g_rr, d_K):
+        """M_r' for CAMD.  "d2" swaps D1(D1 u) for D2(u) in the principal
+        parts A_rr'/g_rr - (2/3) K' of M_r (NRPy's stencil choice)."""
+        d_mom = g.D1.grad(mom)
+        if cd.camd_form == "d2":
+            d_mom += ((g.D2.grad(A_rr) - g.D1.grad(g.D1.grad(A_rr))) / g_rr
+                      - (2.0 / 3.0) * (g.D2.grad(K) - g.D1.grad(d_K)))
+        return d_mom
+
     @staticmethod
     @njit
     def get_constraints(
