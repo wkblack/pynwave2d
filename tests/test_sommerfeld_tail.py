@@ -174,5 +174,75 @@ class TailTests(unittest.TestCase):
                     np.testing.assert_array_equal(a, b)
 
 
+    def test_default_model_is_single_and_matches_legacy_apply(self):
+        """Unspecified model is 'single' and agrees with the one-anchor apply."""
+        g = self.grid()
+        e = self.initialized(g, True)
+        self.assertEqual(e.sommerfeld_tail_model, "single")
+        self.assertEqual(e.sponge_width, 20.0)
+        actual = [np.zeros_like(x) for x in e.u]
+        expected = [np.zeros_like(x) for x in e.u]
+        e.rhs(actual, e.u, g)
+        # Rebuild with an explicit model kwarg; RHS must match the default.
+        explicit = BSSN(g, 1., 2., True, sommerfeld_tail=True,
+                        sommerfeld_tail_model="single")
+        explicit.initialize(g, {'initial_data': 'Puncture', 'collapsed_lapse': True})
+        explicit.rhs(expected, e.u, g)
+        for a, b in zip(actual, expected):
+            np.testing.assert_array_equal(a, b)
+
+    def test_invalid_tail_model(self):
+        with self.assertRaises(ValueError):
+            BSSN(self.grid(), 1., 2., True, sommerfeld_tail_model="ls3")
+
+    def test_ls2_recovers_two_power_residual_and_preserves_bulk(self):
+        """An exact A R^-3 + B R^-4 residual is reproduced; interior RHS is untouched."""
+        g = self.grid()
+        r = g.xi[0]
+        ng = g.nghost
+        width = 1.1
+        base = BSSN(g, 1., 2., True, sommerfeld_tail=False)
+        ls2 = BSSN(g, 1., 2., True, sommerfeld_tail=True,
+                   sommerfeld_tail_model="ls2", sommerfeld_tail_width=width)
+        for eq in (base, ls2):
+            eq.initialize(g, {'initial_data': 'Puncture', 'collapsed_lapse': True})
+        u = [x.copy() for x in base.u]
+        reference = [np.zeros_like(x) for x in u]
+        actual = [np.zeros_like(x) for x in u]
+        base.rhs(reference, u, g)
+        ls2.rhs(actual, u, g)
+        for a, b in zip(actual, reference):
+            np.testing.assert_array_equal(a[ng:-ng], b[ng:-ng])
+
+        geometry = tail.ls2_geometry(r, ng, True, width)
+        # Synthetic exact two-power residual on a scalar, both sides and gtt.
+        for parity in (1, -1):
+            sign = np.ones_like(r) if parity == 1 else np.sign(r)
+            x = sign * (.1 + .03 / np.abs(r))
+            dx = g.D1.grad(x)
+            # Use the same discrete derivative the solver would use for the S term.
+            for gtt in (False, True):
+                A, B = 20.0**3, -7.0 * 20.0**4
+                R = np.abs(r)
+                E = sign * (A / R**3 + B / R**4)
+                S = -(np.sign(r) * dx + (x - 0.0) / R)  # power=1, speed=1, asymptote=0
+                raw = (S + E) * (R**2 if gtt else 1.)
+                out = raw.copy()
+                tail.apply_ls2(out, x, dx, r, 1.0, 0.0, 1.0, *geometry,
+                               spherical_gtt=gtt)
+                # Anchors and interior must be unchanged.
+                for anchors in geometry[1]:
+                    np.testing.assert_array_equal(out[anchors], raw[anchors])
+                np.testing.assert_array_equal(out[ng:-ng], raw[ng:-ng])
+                for boundary in geometry[0]:
+                    expected = S[boundary] + sign[boundary] * (
+                        A / np.abs(r[boundary])**3 + B / np.abs(r[boundary])**4
+                    )
+                    if gtt:
+                        expected = expected * r[boundary]**2
+                    np.testing.assert_allclose(out[boundary], expected,
+                                               rtol=2e-12, atol=1e-14)
+
+
 if __name__ == '__main__':
     unittest.main()

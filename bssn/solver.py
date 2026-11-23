@@ -76,7 +76,7 @@ def main(parfile):
     #    sys = 0 (Eulerian), 1 (Lagrangian)
     bssn_outer_bc_str = params.get("bssn_outer_bc", "Sommerfeld")
     bssn_outer_bc = butil.get_bssn_outer_bc(bssn_outer_bc_str)
-    #bssn_outer_bc_sponge_width = params.get("bssn_outer_bc_sponge_width", 20.0)
+    sponge_width = params.get("bssn_outer_bc_sponge_width", 20.0)
 
     lapse_gauge, shift_damping = gauges.build_gauges(params)
     print(f"Lapse gauge: {lapse_gauge}, shift damping: {shift_damping}")
@@ -93,6 +93,9 @@ def main(parfile):
         have_d2=True,
         lapse_gauge=lapse_gauge,
         sommerfeld_tail=params.get("sommerfeld_tail", True),
+        sommerfeld_tail_model=params.get("sommerfeld_tail_model", "single"),
+        sommerfeld_tail_width=params.get("sommerfeld_tail_width", 1.1),
+        sponge_width=sponge_width,
     )
     eqs.initialize(g, params)
     require_finite_state(eqs.u, 0, eqs.u_names)

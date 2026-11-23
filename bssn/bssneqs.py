@@ -72,6 +72,9 @@ class BSSN(Equations):
         have_d2=True,
         lapse_gauge=None,
         sommerfeld_tail=True,
+        sommerfeld_tail_model="single",
+        sommerfeld_tail_width=1.1,
+        sponge_width=20.0,
     ):
         """
         Initialize the BSSN equations.
@@ -92,6 +95,16 @@ class BSSN(Equations):
         sommerfeld_tail : bool
             Add the default-on one-anchor R^-3 nonradiative residual correction.
             False preserves the ordinary Sommerfeld boundary condition.
+        sommerfeld_tail_model : {"single", "ls2"}
+            Residual-tail model used when sommerfeld_tail is True.  "single"
+            is the default one-anchor R^-3 correction.  "ls2" fits R^-3 and
+            R^-4 over a contiguous physical-width window of interior anchors.
+        sommerfeld_tail_width : float
+            Physical coordinate width of the LS2 anchor window; ignored by
+            the single-anchor model.
+        sponge_width : float
+            Gaussian sponge scale when outer_bc is Sponge.  Default 20.0,
+            unchanged from the previous hard-coded value.
         lapse_gauge : gauges.LapseGauge
             Lapse gauge from gauges.LAPSE_GAUGES; default 1+log with k = 2.
             A gauge with n_aux = 1 (the telegrapher) adds a 10th evolved field.
@@ -99,11 +112,27 @@ class BSSN(Equations):
 
         if not isinstance(sommerfeld_tail, (bool, np.bool_)):
             raise ValueError("sommerfeld_tail must be a boolean")
+        if sommerfeld_tail_model not in ("single", "ls2"):
+            raise ValueError("sommerfeld_tail_model must be 'single' or 'ls2'")
+        if not np.isfinite(sommerfeld_tail_width) or sommerfeld_tail_width <= 0.0:
+            raise ValueError("sommerfeld_tail_width must be a positive finite number")
+        if not np.isfinite(sponge_width) or sponge_width <= 0.0:
+            raise ValueError("sponge_width must be a positive finite number")
         self.sommerfeld_tail = sommerfeld_tail
-        self._tail_geometry = (
-            tail_bc.geometry(g.xi[0], g.nghost, extended_domain)
-            if sommerfeld_tail and outer_bc == BSSNOuterBCType.SOMMERFELD else None
-        )
+        self.sommerfeld_tail_model = sommerfeld_tail_model
+        self.sommerfeld_tail_width = float(sommerfeld_tail_width)
+        self.sponge_width = float(sponge_width)
+        if sommerfeld_tail and outer_bc == BSSNOuterBCType.SOMMERFELD:
+            if sommerfeld_tail_model == "ls2":
+                self._tail_geometry = tail_bc.ls2_geometry(
+                    g.xi[0], g.nghost, extended_domain, self.sommerfeld_tail_width
+                )
+            else:
+                self._tail_geometry = tail_bc.geometry(
+                    g.xi[0], g.nghost, extended_domain
+                )
+        else:
+            self._tail_geometry = None
 
         lapse_gauge = gauges.OnePlusLog() if lapse_gauge is None else lapse_gauge
         NU = 9 + lapse_gauge.n_aux
@@ -583,9 +612,9 @@ class BSSN(Equations):
                     f_q = filderivs.filter(q) if filderivs is not None else q
                     dq = g.D1.grad(f_q)
                     if self.sommerfeld_tail:
-                        tail_bc.apply(
+                        self._apply_sommerfeld_tail(
                             dtu[m], q, dq, r, 1.0, 0.0, self.u_wavespeed[m],
-                            *self._tail_geometry, spherical_gtt=True,
+                            spherical_gtt=True,
                         )
                         continue
                     BSSN.bc_spherical_gtt(
@@ -594,9 +623,9 @@ class BSSN(Equations):
                     )
                     continue
                 if self.sommerfeld_tail:
-                    tail_bc.apply(
+                    self._apply_sommerfeld_tail(
                         dtu[m], u[m], dxu[m], r, self.u_falloff[m],
-                        self.u_inf[m], self.u_wavespeed[m], *self._tail_geometry,
+                        self.u_inf[m], self.u_wavespeed[m],
                     )
                     continue
                 BSSN.bc_sommerfeld(
@@ -611,7 +640,7 @@ class BSSN(Equations):
                     self.extended_domain,
                 )
         elif (self.outer_bc  == BSSNOuterBCType.SPONGE):
-            width = 20.0
+            width = self.sponge_width
             rmax = r[-1]
             gamma_0 = 1.0
             sigma = width / 3.0
@@ -1075,6 +1104,20 @@ class BSSN(Equations):
             r,
             nghost,
         )
+
+    def _apply_sommerfeld_tail(self, dtu, x, dx, r, power, asymptote, speed,
+                               spherical_gtt=False):
+        """Dispatch the default one-anchor tail or the opt-in LS2 tail."""
+        if self.sommerfeld_tail_model == "ls2":
+            tail_bc.apply_ls2(
+                dtu, x, dx, r, power, asymptote, speed,
+                *self._tail_geometry, spherical_gtt=spherical_gtt,
+            )
+        else:
+            tail_bc.apply(
+                dtu, x, dx, r, power, asymptote, speed,
+                *self._tail_geometry, spherical_gtt=spherical_gtt,
+            )
 
     @staticmethod
     def bc_spherical_gtt(dtu, q, dq, r, v, ng, extended_domain):

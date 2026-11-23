@@ -6,6 +6,9 @@ Xmax = 100.0
 # NewRad-style correction to the outer Sommerfeld condition (see README);
 # changes only the boundary points.
 sommerfeld_tail = true
+# sommerfeld_tail_model = "single"   # or "ls2" (R^-3 + R^-4 over a physical window)
+# sommerfeld_tail_width = 1.1        # LS2 anchor width; unused by "single"
+# bssn_outer_bc_sponge_width = 20.0  # Gaussian sponge scale (Sponge BC only)
 
 NGhost = 3
 cfl = 0.10
