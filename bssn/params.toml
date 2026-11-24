@@ -28,6 +28,7 @@ BHMaskWidth = 0.05
 Mass = 1.0
 collapsed_lapse = true
 initial_data = "Puncture"
+enforce_det = false  # pinned 2026-11-24: damping-paper 1D results predate PR #17 (default on)
 
 # output parameters
 output_dir = "output_bssn"
