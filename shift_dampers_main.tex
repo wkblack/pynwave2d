@@ -1,0 +1,714 @@
+% ****** Start of file apssamp.tex ******
+%
+%   This file is part of the APS files in the REVTeX 4.2 distribution.
+%   Version 4.2a of REVTeX, December 2014
+%
+%   Copyright (c) 2014 The American Physical Society.
+%
+%   See the REVTeX 4 README file for restrictions and more information.
+%
+% TeX'ing this file requires that you have AMS-LaTeX 2.0 installed
+% as well as the rest of the prerequisites for REVTeX 4.2
+%
+% See the REVTeX 4 README file
+% It also requires running BibTeX. The commands are as follows:
+%
+%  1)  latex apssamp.tex
+%  2)  bibtex apssamp
+%  3)  latex apssamp.tex
+%  4)  latex apssamp.tex
+%
+\documentclass[%
+ reprint,
+%superscriptaddress,
+%groupedaddress,
+%unsortedaddress,
+%runinaddress,
+%frontmatterverbose, 
+%preprint,
+%preprintnumbers,
+%nofootinbib,
+%nobibnotes,
+%bibnotes,
+ amsmath,amssymb,
+ aps,
+%pra,
+%prb,
+%rmp,
+%prstab,
+%prstper,
+%floatfix,
+]{revtex4-2}
+
+\usepackage{graphicx}% Include figure files
+\usepackage{dcolumn}% Align table columns on decimal point
+\usepackage{bm}% bold math
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}% add hypertext capabilities
+
+\hypersetup{
+    pdftitle={Shift Damping},
+    pdfauthor={William K. Black et al.}, 
+    pdfsubject={BBH}, 
+    pdfstartview={FitH}, % fits the width of the page to the window
+    pdfkeywords={TwoPunctures, TPID, Dendro, Dendro-GR, supercomputing, black holes, binary inspirals, gravitational waves}
+}
+
+
+
+%\usepackage[mathlines]{lineno}% Enable numbering of text and display math
+%\linenumbers\relax % Commence numbering lines
+
+%\usepackage[showframe,%Uncomment any one of the following lines to test 
+%%scale=0.7, marginratio={1:1, 2:3}, ignoreall,% default settings
+%%text={7in,10in},centering,
+%%margin=1.5in,
+%%total={6.5in,8.75in}, top=1.2in, left=0.9in, includefoot,
+%%height=10in,a5paper,hmargin={3cm,0.8in},
+%]{geometry}
+\usepackage[dvipsnames]{xcolor}
+
+
+% % % % % % % % % % % % % % % % % % 
+% Some fun colors 
+\definecolor{bleudefrance}{rgb}{0.19, 0.55, 0.91}
+\definecolor{AmericanRed}{rgb}{0.698, 0.133, 0.204}
+\definecolor{AmericanBlue}{rgb}{0.0391, 0.1914, 0.3789}
+\definecolor{mustard}{rgb}{.808,.702,.00392}
+\definecolor{ketchup}{rgb}{0.781, 0.160, 0.1328}
+\definecolor{beeswax}{rgb}{.9137, .6235, .2471} % close to xkcd:butterscotch
+\definecolor{PumpkinOrange}{rgb}{0.984, 0.49, 0.027}
+
+% % % % % % % % % % % % % % % % % % 
+
+\newcommand{\dendrogr}{\textsc{Dendro-GR}}
+\newcommand{\mynote}[3]{
+	\textcolor{#2}{\fbox{\bfseries\sffamily\scriptsize#1}}
+		{\small$\blacktriangleright$\textsf{\emph{#3}}$\blacktriangleleft$}
+}
+\newcommand{\dn}[1]{\mynote{David}{WildStrawberry}{#1}}
+\newcommand{\eh}[1]{\mynote{Eric}{CornflowerBlue}{#1}}
+\newcommand{\wm}[1]{\mynote{Wm}{Green}{#1}}
+\newcommand*{\new}[1]{\textcolor{PumpkinOrange}{\textsf{#1}}}
+
+
+
+\begin{document}
+
+\title{Shift Damping}
+% \thanks{A footnote to the article title}%
+
+\author{\href{https://orcid.org/0000-0003-4811-7913}{William K. Black}}
+  \email{wkblack@byu.edu}
+\affiliation{
+ Department of Physics and Astronomy, 
+ Brigham Young University, \\
+ N283 Carl F. Eyring Science Center, Provo, UT 84602
+}
+
+
+
+\date{\today}% It is always \today, today,
+             %  but any date may be explicitly specified
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+
+% 1. Why: Intro - why it matters (1–2 sentences) 
+In BSSN simulations of multiple black holes with unequal masses, finding a suitable shift-damping function $\eta$ can be challenging. 
+% 2. What: Problem statement "this research seeks to find..." (1 sentence) 
+We present an improved formulation of $\eta$ which works for all mass ratios and any number of black holes. (hopefully) 
+% 3. How: Methods (2–3 sentences) 
+We focus on binary black hole simulations of mass ratios $q \geq 4$ (up to $q=16$ maybe? some lower $q$ with spin.), comparing several standard choices of $\eta$ to our new formulations. 
+% 4. What happened: Results (1–2 sentences) 
+Report which $\eta$ had the ...  
+\begin{itemize}
+  \item lowest constraint violations 
+  \item lowest waveform noise 
+  \item most constant apparent horizon radius
+  \item most constant apparent horizon mass
+  \item others? merge time, ratio of circumferences, simplicity of form / ease of calculation, ... 
+\end{itemize}
+% 5. What does it mean: Implications
+These new formulations therefore ... [are good, or (hopefully not, but possibly): 'we find this past formulation works better than anything we tried.] 
+
+\end{abstract}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+% \keywords{Suggested keywords} %Use showkeys class option if keyword display desired 
+\maketitle
+
+%\tableofcontents
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction} \label{sec:intro}
+% What general information is necessary to understand the rest of the paper? 
+
+In BSSN evolution of multiple black holes (BHs), the shift vector $\beta$ determines motion of the coordinates. 
+If $\beta^i = 0$, the coordinates fall into the BH horizon and cannot escape, leading to numerical instabilities. 
+To avoid this, simulations often evolve the shift vector with the ``hyperbolic $\Gamma$-driver shift'' condition 
+\begin{equation}
+  {\partial_t}^2 \beta^i = \frac34 \partial_t \tilde \Gamma^i - \eta \, \partial_t \beta^i
+\end{equation}
+introduced by \citet{Alcubierre+03}. 
+This drives the simulation toward a quasi-stationary state, approximated by the $\Gamma$-freezing condition $\partial_t \tilde \Gamma^i = 0$.\footnote{
+  In turn, this is related to the minimal distortion condition ($\nabla^j \Sigma_{ij} = 0$). % ; see \href{https://doi.org/10.1103/PhysRevD.67.084023}{Alcubierre+03}. 
+} 
+The factor $\eta$ (units $1/M$) acts as a damping factor, exponentially decaying oscillations in the shift vector toward that quasi-stationary state. 
+Several limits exist for choice of $\eta$. 
+
+\citet{Schnetter_2010} showed for stability $\eta$ is bounded by 
+\begin{equation}
+  0 \leq \eta \leq 2/dt
+\end{equation}
+where $dt$ is the time step size on the current grid. 
+For local time stepping simulations, if grid resolution scales roughly with radius $dx \propto r$ then in the gravitational wave extraction region at $r \gtrsim 100 \, M$ we must suppress the value of $\eta$. 
+Global time stepping simulations typically avoid the larger limit with ease.\footnote{
+  In typical simulations, we have very roughly $dt^{-1} \sim 200 (1 + q)$ and $\eta \sim (1 + q)$, so $\eta \leq 2 / dt$ is easily fulfilled independent of mass ratio. 
+} 
+
+While at infinity and with infinite resolution, choice of $\eta$ should not affect the solution, in practice extracted waveforms can differ significantly depending on choice of $\eta$. 
+% 
+\citet{Healy+20} explain how choice of $\eta$ is a balance of accuracy (with smaller $\eta$) vs stability (with larger $\eta$). 
+  Smaller $\eta$ values allow the shift to respond quicker to changes in $\tilde \Gamma^i$, improving accuracy in measuring spin and linear momentum, 
+    but insufficient damping ($\eta \ll 1/m_i$) leads to persistent oscillations in the shift vector, grid stretching, and may even destabilize the run. 
+  Larger $\eta$ values clean the shift vector and can decrease constraint violations, 
+    but excessive damping ($\eta \gg 10/m_i$) makes the shift too slow to respond, leading to ``grid sucking'' (sustained growth of BH apparent horizon radii coordinate size) and a corresponding loss of accuracy over time, such as a delay in merge time.\citep{Mueller+10b} % \href{https://arxiv.org/abs/1003.4681}{MGB10} Fig~4
+% Near the BH we want lower $m_i \eta$ values, so it can respond quickly, but 
+% further from the BH we want larger $m_i \eta$ values, so they damp quickly. 
+% but Healy showed you want eta to shrink w.r.t. radius in local time stepping simulations, so maybe constant is better. or at least: a constant floor. 
+Thus, near a black hole of mass $m_i$, we have rough bounds
+\begin{equation}
+  1 \lesssim m_i \, \eta < 10,
+\end{equation}
+that is, the scale of the shift-damping function $\eta$ should be of similar magnitude as the inverse mass of the simulated BHs. 
+
+Simulations of near-equal-mass BBH mergers commonly use a constant $\eta = 2/M$, so near each BH $i$ the shift has value $\sim 1/m_i$. 
+Using a constant value in very unequal mass ratios ($q \gtrsim 8$) fails to balance at local scales: 
+  the larger BH experiences too much damping whereas the smaller BH is under-damped. 
+To achieve similar scaling in these scenarios we must employ a position-dependent value of $\eta$. 
+
+This paper investigates several alternative formulations for the shift-damping parameter $\eta$. 
+We begin in \S\ref{sec:enumeration} by giving an overview of several shift damping formulations. 
+We then present several of our own models in \S\ref{sec:models}. 
+In \S\ref{sec:results} we compare model performance in high-mass-ratio BBH simulations, comparing 
+  constraint violations, 
+  apparent horizon radius stability, 
+  mass conservation, 
+  waveform cleanliness, and 
+  computational cost. 
+We discuss strengths and weaknesses in \ref{sec:discussion} 
+then conclude in \ref{sec:conclusions}. 
+
+
+\newpage 
+
+
+Several metrics exist to quantify superiority of various shift-damping functions. 
+\begin{itemize}
+  \item Minimal change in horizon radius over time
+  \item Minimal change in ratio of circumferences (e.g. $C_{xz} / C_{xy}$) over time. (I don't expect to see much here)
+  \item no(t much) damage to merge time
+  \item clean waveform 
+  \item faster convergence in waveform as you increase resolution (MGB10) 
+  \item not too crazy (convoluted, ad-hoc, fine-tuned) functional form
+  \item low constraint violations 
+  \item low mass drift
+  \item radiated linear momentum (I'm not excited to do this)
+  \item ratio of horizon areas (MBG10 fig 14 shows this for $q=4$, with smaller values more ideal, so shape of BHs is more equal, therefore less computational power needed) 
+\end{itemize}
+\href{https://doi.org/10.1103/PhysRevD.103.104068}{Rosato, Healy, \& Lousto '21} found: constraint violations differed by up to $10 \times$, masses drifted by up to one part in $10^5$ over $1000\, M$ (HIGHLY dependent on resolution of simulation! we'll have to do several different resolution runs, e.g. move outer box size by $\pm 100 \, M$). waveform noise differed by up to $2 \times$ at late times, but by FAR more early on $t/M < 100$. 
+
+
+\href{https://arxiv.org/abs/2203.08831}{LH23} says 
+\begin{itemize}
+  \item ``In \href{http://arxiv.org/abs/2103.09326}{RHL21} we have found that the $\eta$ parameter ... plays an important role in the accuracy of the results and the optimal use of the grid points to resolve the BBH dynamics and its gravitational radiation.'' 
+\end{itemize}
+
+
+
+% 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Overview of shift-dampers} \label{sec:enumeration}
+
+
+
+
+\href{10.1088/0264-9381/27/24/245023}{Alic+10} has nice review too of options! 
+
+
+In this section, we enumerate various shift-damping options, along with some of the unique strengths and challenges. 
+We begin in \S\ref{sec:static}, discussing non-evolving $\eta$ options. 
+In \S\ref{sec:dynamic} we then discuss $\eta$ options which evolve with the BHs. 
+
+
+
+\subsection{Static} \label{sec:static}
+
+The simplest option for shift-damping is to use a constant. As the units are inverse mass, the natural first guess is to use 
+\begin{equation}
+  \eta \propto \frac{1}{M} 
+\end{equation}
+(where $M \equiv \sum_i m_i$),
+the inverse of the total mass of the system. 
+However, at very unequal mass ratios 
+(and particularly so at large separation distances) 
+locality suggests $\eta$ should follow 
+$\eta \sim {m_i}^{-1}$ near BH $i$. 
+For two equal-mass BHs ($m_i = \frac12 M$), we would have
+\begin{equation}
+  \eta = 1/m_i \sim 2/M
+\end{equation}
+which is a standard used by many simulations. 
+For near-equal-mass systems, this works exceptionally well. 
+
+
+\citet{Schnetter_2010} suggests a radial falloff, designed to avoid numerical instabilities toward grid edges (most relevant in simulations using dynamic time stepping, designed to keep $\eta < 2 / dt$): 
+\begin{align}
+  \eta(r) &:= \eta^* \frac{R^2}{r^2 + R^2} = \eta^* \frac{1}{1 + (r/R)^2} \\
+  \eta(r) &:= \eta^* \begin{cases}
+    1 & \text{for $r \leq R$ (near the origin)} \\
+    R/r & \text{for $r \geq R$ (far away)}
+  \end{cases}
+\end{align}
+
+
+Perhaps for related reasons, values of $\eta$ often work better in the radiative zone, so one variation on this is to hold $\eta$ constant in the orbital regime, then drop its value further out. 
+For example, in \citet{Fernando+22} we used
+\begin{equation}
+  \eta(\vec r) = (\eta_{\rm c} - \eta_{\rm o}) \exp[-(r/\eta_s)^4] + \eta_{\rm o}
+\end{equation}
+where
+\begin{itemize}
+  \item $\eta_{\rm c} = 2$ (central $\eta$ target) 
+  \item $\eta_{\rm o} = .25$ (outer $\eta$ target) 
+  \item $R_0 = 30$ (transition radius). 
+\end{itemize}
+This sets up constant $\eta \approx 2 \, M^{-1}$ in the orbital regime ($r \ll R_0$) while decreasing damping in the radiative zone ($r \gg R_0$) to $\eta = \frac14 M^{-1}$. 
+
+
+
+
+
+
+\subsection{Dynamic} \label{sec:dynamic}
+Rather than have a constant value of $\eta$, one could evolve it dependent on the current positions of the BHs. Especially for unequal mass ratios, this can allow $\sim 1/m_i$ behavior near each BH of mass $m_i$. 
+
+
+
+\href{https://arxiv.org/abs/1003.4681}{MGB10} Fig~4 shows that increasing $\eta$ delays merger and cleans $\beta^i$. 
+\begin{itemize}
+  \item mentions Alcubierre+ using 
+  $$\eta = \eta_{\rm punc} - \frac{\eta_{\rm punc} - \eta_{\infty}}{1 + (\psi - 1)^2}$$
+  \item they also floated 
+  $$\eta(\vec r) = A+ C_1 \, {\rm e}^{-w_1 (\hat r_1^2)^n}+ C_2 \, {\rm e}^{-w_2 (\hat r_2^2)^n}$$
+\end{itemize}
+
+
+
+\href{https://arxiv.org/abs/1003.4681}{MGB10b} suggests using their equation (5): 
+\begin{equation} \label{eqn:MGB10_5}
+  \eta(\vec r) = A + \frac{C_1}{1 + w_1 (\hat {r_1}^2)^n} + \frac{C_2}{1 + w_2 (\hat {r_2}^2)^n} 
+\end{equation}
+where $\hat r_i \equiv |\vec r_i - \vec r| / |\vec r_1 - \vec r_2|$
+
+
+
+Shapiro: \href{https://arxiv.org/abs/2505.01495}{Bamber+25}: Follows \href{https://arxiv.org/abs/1003.4681}{M{\"u}ller+10} Eq.~5 with 
+\begin{equation}
+  \eta(\vec r) = \eta_0 + C \sum_{i=1}^N \frac{1/m_i - \eta_0}{1 + w_i {\hat r_i}^2}
+\end{equation}
+where $\hat r_i = r_i/m_0$
+(where $m_0$ is the smallest BH), and
+$\eta_0 = 2/M$, $C=1$, $w_i = 1/4$. 
+
+
+
+
+\begin{itemize}
+  \item RHL21? 
+  \item others? 
+\end{itemize}
+
+
+I don't really get what's going on with Clough (\href{https://arxiv.org/abs/2507.13046}{Sal{\'o}+25})... 
+\begin{equation}
+  \partial_t \beta^i = \beta^j \partial_j \beta^i + \frac34 \frac{\hat \Gamma^i}{1 + a(x)} - \frac{a(x) \, \alpha \partial_i \alpha}{1+a(x)}
+\end{equation}
+where $a(x) = 0$ gave them CCZ4 but they used $a(x) = .2$ in their runs. 
+
+
+
+
+\subsubsection{LH23 Gaussian shift damping function}
+\citet{Lousto_Healy_2023} constructs the shift-damping function $\eta_G$ as: 
+\begin{eqnarray}\label{eq:etaG}
+  \eta_G=&&\frac{\mathcal{A}}{m}+\frac {\mathcal{B}}{m_1}\left(\frac{\vec{r}_1(t)^2}{\vec{r}_1(t)^2+\sigma_2^2}\right)^n
+  e^{-\left|\vec{r}-\vec{r}_1(t)\right|^{2}/\sigma_1^{2}}\nonumber\\
+  &&+\frac {\mathcal{C}}{m_2}\left(\frac{\vec{r}_2(t)^2}{\vec{r}_2(t)^2+\sigma_1^2}\right)^n
+  e^{-\left|\vec{r}-\vec{r}_2(t)\right|^{2}/\sigma_2^{2}},
+\end{eqnarray}
+with 
+  ${\cal A}={\cal B}={\cal C}=1$; 
+  $\sigma_i=2\,m_i$, 
+  and $n=2$. 
+Vectors $\vec{r}_i(t)$ give the location of the punctures and 
+$m_i$ are the horizon masses of the holes, 
+with total mass $m=m_1+m_2$.
+
+They find that this new gauge 
+``removes the initial numerical noise. ... [It] retains the adaptivity of the gauge to the different size of the BHs on the grid, ... the asymptotic behavior of $\eta_G \to 1$ seems to much improve the extraction of gravitational radiation.'' 
+
+
+
+
+
+\subsection{Laplacian of inverse square of conformal factor} \label{sec:eta_MB} 
+
+\citet{Mueller+10a} defined the damping function 
+\begin{equation} \label{eqn:eta_MB}
+  \eta_{\rm MB} \equiv \hat R_0 \frac{\sqrt{\tilde \gamma^{ij} \, \partial_i \psi^{-2} \, \partial_j \psi^{-2}}}{(1 - \psi^{-2})^2}
+\end{equation}
+They explain it tends toward $1/m_i$ near each BH and as $r \to \infty$, $\eta \to \hat R_0 / M$ (with $R_0 \doteq 1.31241$). 
+This analytic expression matches our desires near each puncture. 
+However, the same authors explain that this formulation leads to large, persisting oscillations in $\eta$ far from the BHs \citep{Mueller+10b}. 
+
+\citet{Alic+10} introduces an evolving prescription for $\eta$, moving toward a target function based off of \eqref{eqn:eta_MB}. 
+Compared to strict enforcement of the target, evolving toward the target gives cleaner $\eta$ distributions and reduces variations in coordinate horizon size (thus limiting computational costs). 
+(\href{https://arxiv.org/abs/1008.2212}{They also} have a nice history written out of $\eta$ options.) 
+In particular, they evolve the shift-damping function as: 
+\begin{equation}
+  (\partial_t - \beta^i \partial_i) \eta = \frac{1}{M}[-\eta + S(r)]
+\end{equation}
+using 
+\begin{equation}
+  S(r) = \left( R_0 \frac{\sqrt{\tilde \gamma^{ij} \partial_i W \partial_j W}}{(1-W)^2} \right)  \left( \frac{R^2}{r_1^2 + {r_2}^2 + R^2} \right)
+\end{equation}
+(where $W \equiv [(\det(\gamma_{ab})]^{-1/6} = \psi^{-2}$) 
+with the right-hand parenthetical tapering off $\eta$ as we recede from the BHs. 
+
+
+\href{https://arxiv.org/abs/2409.06777}{Topolski, Tootle, Rezzolla '24} have the newest form of that one, adding an exponential decay in the source function with respect to radius. 
+
+Rezzolla \& Tootle: \href{https://arxiv.org/abs/2409.06777}{Topolski+25}: evolving the shift vector
+  % inertial shift vector beta^i
+  % tidal-force operator $C_{\hat i  \hat j}$; tidal-force scalar $\Upsilon$ 
+  \begin{equation}
+    \partial_t \eta = \frac{1}{M_{\rm tot}} (- \eta + S(r)) + \beta^i \partial_i \eta
+  \end{equation}
+  with 
+  \begin{equation}
+    S(r) \equiv A \frac{\sqrt{\tilde{\gamma}^{ij} \partial_i W \partial_j W}}{(1 - W^a)^b} \left( \frac{R^2}{r_1^2 + r_2^2 + R^2} \right) e^{-r^2 / R^2}
+  \end{equation}
+where 
+``In the driving term above, we set $a = 2 = b = 2$, which has been shown to produce optimal gauge speeds and numerical stability'' 
+($W \equiv \psi^{-2}$, $\gamma_{ij} = \psi^4 \tilde \gamma_{ij}$, $\psi$ is the conformal factor.)
+``$R$ is a damping radius, which we set to the initial coordinate distance between the two compact objects.''
+
+
+I don't think the exponential falloff is really necessary, but there it is. 
+I guess it's the driving term / target, not the value, so maybe moving toward zero out there is really useful. 
+
+
+
+
+% 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\subsection{temp: what is currently coded in Dendro-gr} 
+% Current prescription (RIT) is: 
+% $$\eta(\vec r) = (\eta_c - \eta_o) \exp[-(r/\eta_s)^4] + \eta_o$$
+% ($\eta_{\rm const} = 2$, $R_0 = 30$), so about constant $\eta = 2/M$ in the orbital regime ($r \ll R_0$). 
+
+We have already an \verb`eta_func` option coded up as
+$$\eta = R_0 \frac{\sqrt{\gamma^{ij} \, \partial_i \chi \, \partial_j \chi}}{(1 - \chi^{p_1})^{p_2}}$$
+(with $R_0 = 1.31$, $\chi \equiv W^2$), 
+% W = chi^.5; chi = W^2
+% conformal factor W = sqrt chi = exp(-2phi)
+which is very close to the MGB10 prescription, but wrong by a few terms. 
+Replace $\chi \to W$
+\begin{align}
+  \partial_i \chi &= \partial_i W^2 \\
+  &= 2 W \partial_i W \\
+  \partial_i W &= \frac{\partial_i \chi}{2 W}
+\end{align}
+
+
+
+% \newpage 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Our models} \label{sec:models}
+
+We desire the following behaviors of our shift-damping function $\eta$: 
+\begin{enumerate}
+  \item $r_1 < m_1$, $r_2 < m_2$ (near both BHs): $\eta^{-1} = m_1 + m_2$
+  \item $r_1 < m_1$, $r_2 > m_2$ (near only BH1): $\eta^{-1} = m_1$
+  \item $r_2 < m_2$, $r_1 > m_1$ (near only BH2): $\eta^{-1} = m_2$
+  \item $r_1 > m_1$, $r_2 > m_2$ (near neither): $\eta^{-1} = m_1 + m_2$
+\end{enumerate}
+and potentially we desire a $1/r$ falloff in the far regions of the grid. 
+
+Intuitively, one may imagine you would want something of form 
+\begin{equation}
+  \eta^{-1} = m_1 f(r_1) + m_2 f(r_2)
+\end{equation}
+where $f$ is some localizing function, like a Gaussian or sigmoid falling off with distance $r_i$ from BH $m_i$. However, smooth functions present an issue once the BHs approach each other. While we can fulfill the above desired behaviors when solidly within each regime, the transitions pose an issue for such models when $f$ is smooth. 
+When the BHs approach each other, their damping strength falls off before they merge, yet this is the portion of the simulation where the BH moves fastest, and is most in need of damping. Worse still, the leading edge of these smooth localizing functions would suffer most, leading to large, undamped oscillations in shift. 
+Ideally, $\eta$ would not fall off until \textit{after} the BHs are merged. 
+
+
+
+
+\subsubsection{Tophat formulation}
+
+Because $\eta$ need not be continuous \citep[as pointed out by][]{Schnetter_2010}, one simple option is to enforce these values by fiat using tophat functions: 
+\begin{verbatim}
+// eta_tophat.inc.cpp 
+double report = 0.0;
+if (dr1 < bhMass1) // near BH1 
+  report += bhMass1;
+if (dr2 < bhMass2) // near BH2
+  report += bhMass2;
+if (report == 0.0) // far from both BHs
+  report = bhMass1 + bhMass2;
+const double eta = 2.0 / report;
+\end{verbatim}
+We denote this as $\eta_{\rm tophat}$. 
+It easily generalizes for any number of BHs. 
+
+% We may want to generalize to vary the radius about the BH; perhaps to $r \lesssim 1.5 \times m_{\rm BH}$ rather than just $r = m_{\rm BH}$: 
+% \begin{verbatim}
+% // eta_tophat_alpha.inc.cpp
+% double report = 0.0;
+% const double alpha = 1.5; // ~ coord AH radius / m_i
+% if (dr1 < alpha * bhMass1) report += bhMass1;
+% if (dr2 < alpha * bhMass2) report += bhMass2;
+% if (report == 0.0) report = bhMass1 + bhMass2;
+% const double eta = 2.0 / report;
+% \end{verbatim}
+% but probably keep $\alpha \in [1, 1.5)$ ish. 
+
+TODO: add option here to have floor of larger BH but still peak near larger BH. 
+
+
+
+
+\subsubsection{New formulations}
+
+If we want damping strength to fall off $\propto 1/r$ (rather than discontinuous tophats), we could create a sharp function for a single BH
+\begin{align}
+  \rho_1 &\equiv \max(r_1, m_1) \\
+  \eta^{-1} &= \rho_1
+\end{align}
+This then sets $\eta = 1/m_1$ for $r_1 \leq m_1$, which then falls off as $1/r_1$ as we recede from the BH horizon. 
+
+For more than one BH, we wish to preserve the highest shift-damping where needed. We thus have 
+\begin{equation}
+  \eta^{-1} = \min(\{\rho_i\})
+\end{equation}
+as our shift-damping function. 
+
+\begin{verbatim}
+// eta_invshift.inc.cpp
+const double rho1 = std::max(dr1, bhMass1);
+const double rho2 = std::max(dr2, bhMass2);
+const double eta = 2.0 / std::min(rho1, rho2);
+\end{verbatim}
+
+To allow BH merging, we want to keep $\eta = 1/m_i$ until the smaller BH has reached the center of the larger BH, allowing it full damping until the merge completes. Thus, we can change our definition of $\rho_i$ to be the \textit{enclosed} mass: 
+\begin{equation}
+  \rho_i \equiv \max(r_i, \sum_j m_j(r_j<r_i))
+\end{equation}
+
+\begin{verbatim}
+// eta_invshift_enclosed.inc.cpp 
+const double rho1 = std::max(dr1, m1_encl);
+
+double m2_encl = (r_coord > bhMass2) ? bhMass2 : (bhMass1 + bhMass2);
+const double rho2 = std::max(dr2, m2_encl);
+
+const double eta = 2.0 / std::min(rho1, rho2);
+\end{verbatim}
+
+
+But as-is this leaves the orbital regime with $\eta$ close to zero, which gives rise to large constraint violations. 
+So, we want to enforce a baseline resolution level in the orbital regime. 
+
+
+Finally, we could add a baseline of the total mass of the entire system in the orbital regime. For all radii $r < R$ where $M^{-1} < 2/dt$ (in our local-time-stepping simulations, $R$ would roughly be at a few hundred $M$), we can set a baseline: 
+\begin{equation}
+  \rho_{\rm all} \equiv \max(M, r + M - R)
+\end{equation}
+We then have final shift-damping function: 
+\begin{equation}
+  \eta^{-1} = \min( \{\rho_i\}, \rho_{\rm all} )
+\end{equation}
+
+using only individual mass: 
+\begin{verbatim}
+// eta_outerfloor.inc.cpp
+const double rho1 = std::max(dr1, bhMass1);
+const double rho2 = std::max(dr2, bhMass2);
+const double total_mass = bhMass1 + bhMass2;
+// set up radius to enforce 
+const double R = 50.0; // M
+const double rho_all = std::max(total_mass, r_coord + total_mass - R);
+const double eta = 2.0 / std::min({rho1, rho2, rho_all});
+\end{verbatim}
+
+using enclosed mass: 
+\begin{verbatim}
+// eta_outerfloor_enclosed.inc.cpp 
+const double total_mass = bhMass1 + bhMass2;
+
+double m1_encl = (r_coord > bhMass1) ? bhMass1 : total_mass;
+const double rho1 = std::max(dr1, m1_encl);
+
+double m2_encl = (r_coord > bhMass2) ? bhMass2 : total_mass;
+const double rho2 = std::max(dr2, m2_encl);
+
+const double R = 50.0; // M
+const double rho_all = std::max(total_mass, r_coord + total_mass - R);
+
+const double eta = 1.0 / std::min({rho1, rho2, rho_all});
+\end{verbatim}
+
+
+\begin{verbatim}
+// eta_outerfloor_enclosed_ABR.inc.cpp 
+const double total_mass = bhMass1 + bhMass2;
+
+const double A = 1; // A/m_i near each BH
+
+double m1_encl = (r_coord > bhMass1) ? bhMass1 : total_mass;
+const double rho1 = std::max(dr1, m1_encl)/A;
+
+double m2_encl = (r_coord > bhMass2) ? bhMass2 : total_mass;
+const double rho2 = std::max(dr2, m2_encl)/A;
+
+
+const double B = 1; // outer floor value B/sum(m_i) 
+
+const double R = 50.0 // M; radius of outer floor 
+const double rho_all = std::max(total_mass, r_coord + total_mass - R)/B;
+
+const double eta = 2.0 / std::min({rho1, rho2, rho_all});
+\end{verbatim}
+
+snippets from \href{https://www.perplexity.ai/search/i-have-some-c-code-here-i-d-li-VQe4UWZgTM6UIrRPCsf1DA#6}{Perplexity.ai}; should be checked by humans. Some of the radii definitions are wrong, I think. 
+
+
+
+
+
+
+
+% \newpage 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Results} \label{sec:results}
+
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion} \label{sec:discussion}
+
+$\star$ What is the optimal shift damping function to use of those we tried? 
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusions} \label{sec:conclusions}
+
+
+
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Acknowledgments} 
+
+This research was supported by NSF grants PHY-2207615 (BYU) and 
+PHY-2207616 (Utah), as well as NASA grant 80NSSC20K0528. 
+% 
+WKB is supported by the College of 
+Computational, Mathematical, and Physical Sciences at BYU.  
+% 
+Supercomputer time was provided by
+\href{https://access-ci.org}{ACCESS} on \href{https://tacc.utexas.edu/systems/stampede3/}{Stampede3}. 
+
+
+
+
+
+
+
+% 
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Data Availability} \label{sec:data_avail}
+
+
+
+% 
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Produce the bibliography via BibTeX.
+\bibliographystyle{apsrev4-2}
+\bibliography{main.bib}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% begin appendices 
+\appendix
+
+
+
+
+
+% \newpage 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Derivation} \label{apx:derivation}
+
+Move any parts here? 
+
+
+
+% 
+
+
+
+% \newpage 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+
+% 
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%ebp%%%%%%%%%
+% \section{old materials} 
+% \include{old.tex}
+
+\end{document}
+% ****** End of file apssamp.tex ******

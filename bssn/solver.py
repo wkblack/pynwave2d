@@ -81,7 +81,12 @@ def main(parfile):
     lapse_gauge, shift_damping = gauges.build_gauges(params)
     print(f"Lapse gauge: {lapse_gauge}, shift damping: {shift_damping}")
 
-    sys = bssn.GBSSNSystem(1, 1, 1)
+    eqs_choice = int(params.get("gbssn_eqs", 1))
+    if eqs_choice not in (0, 1):
+        raise ValueError("gbssn_eqs must be 0 (Eulerian) or 1 (Lagrangian)")
+    sys = bssn.GBSSNSystem(eqs_choice, 1, 1)
+    print(f"GBSSNSystem: eqs={eqs_choice} ({'Eulerian' if eqs_choice == 0 else 'Lagrangian'}), "
+          "lapse_adv=1, shift_adv=1")
     eqs = bssn.BSSN(
         g,
         params["Mass"],
@@ -96,8 +101,14 @@ def main(parfile):
         sommerfeld_tail_model=params.get("sommerfeld_tail_model", "single"),
         sommerfeld_tail_width=params.get("sommerfeld_tail_width", 1.1),
         sponge_width=sponge_width,
+        chi_floor=params.get("chi_floor", 0.0),
+        enforce_det=params.get("enforce_det", False),
+        enforce_traceA=params.get("enforce_traceA", False),
+        det_reduction=params.get("det_reduction", "none"),
     )
     eqs.initialize(g, params)
+    print(f"chi_floor={eqs.chi_floor}, enforce_det={eqs.enforce_det}, "
+          f"enforce_traceA={eqs.enforce_traceA}, det_reduction={eqs.det_reduction}")
     require_finite_state(eqs.u, 0, eqs.u_names)
 
     output_dir = params["output_dir"] + "_" + str(level)
@@ -109,7 +120,11 @@ def main(parfile):
     Nt = params["Nt"] * (1 << level)
     time = 0.0
     dt = params["cfl"] * dr
-    rk4 = RK4(eqs, g)
+    if eqs.det_reduction in ("A", "B"):
+        rk4 = bssn.RK4DetReduction(eqs, g)
+        print(f"Time stepper: RK4DetReduction ({eqs.det_reduction})")
+    else:
+        rk4 = RK4(eqs, g)
 
     eqs.cal_constraints(eqs.u, g)
     rbh_guess = 0.7

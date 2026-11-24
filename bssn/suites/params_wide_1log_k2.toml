@@ -1,0 +1,32 @@
+# migrated by migrate_params.py from the pre-registry format
+Nt = 35000
+Nx = 20000
+Xmin = -200.0
+Xmax = 200.0
+NGhost = 3
+cfl = 0.1
+D1 = "E642"
+D2 = "E642"
+BHMask = false
+BHMaskPos = 0.0
+BHMaskWidth = 0.02
+Mass = 1.0
+collapsed_lapse = true
+initial_data = "Puncture"
+output_dir = "output_wide_1log_k2"
+output_interval = 3500
+print_interval = 20
+
+[lapse]
+type = "1+log"
+k = 2.0
+
+[shift_damping]
+type = "constant"
+eta = 2.0
+
+[[filters]]
+type = "KO6"
+apply = "Rhs"
+sigma = 0.5
+filter_boundary = true

@@ -1,0 +1,505 @@
+\documentclass[12pt]{article}
+\usepackage[margin=.75in]{geometry} 
+\usepackage{amsmath,amsthm,amssymb,dsfont,graphicx,pdfpages,soul,hyperref}
+\usepackage{pythonhighlight}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  filecolor=magenta,      
+  urlcolor=cyan,
+  pdftitle={Lapse Evolution Notes},
+  pdfauthor={W. K. Black},
+  pdfpagemode=FullScreen, % vs UseOutlines
+}
+
+% text symbols 
+\newcommand{\lcdm}{$\Lambda$CDM}
+\newcommand{\typetilde}{\raisebox{.25ex}{\scriptsize{$\sim$}\normalsize}} % for a reasonable text tilde 
+
+% math symbols 
+\def\rcurs{{\mbox{$\resizebox{.09in}{.08in}{\includegraphics[trim= 1em 0 14em 0,clip]{ScriptR}}$}}}
+\def\brcurs{{\mbox{$\resizebox{.09in}{.08in}{\includegraphics[trim= 1em 0 14em 0,clip]{BoldR}}$}}}
+\newcommand*\laplace{\mathop{}\!\mathcal{4}}
+\newcommand{\bolt}{(\textrm{-}1)}
+\newcommand{\ndiv}{\hspace{-4pt}\not|\hspace{2pt}}
+\newcommand{\contradiction}{\to\hspace{-1pt}\gets}
+\newcommand*\sign{\textrm{sign}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+
+\DeclareMathOperator{\erf}{erf}
+\DeclareMathOperator{\arctanh}{arctanh}
+
+
+% grab my favorite << and >> symbols
+\DeclareFontFamily{U}{matha}{\hyphenchar\font45}
+\DeclareFontShape{U}{matha}{m}{n}{
+      <5> <6> <7> <8> <9> <10> gen * matha
+      <10.95> matha10 <12> <14.4> <17.28> <20.74> <24.88> matha12
+      }{}
+\DeclareSymbolFont{matha}{U}{matha}{m}{n}
+
+\DeclareMathSymbol{\Lt}{3}{matha}{"CE}
+\DeclareMathSymbol{\Gt}{3}{matha}{"CF}
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+% section styles 
+\renewcommand\thesection{\arabic{section}:\hspace{-.5em}}
+\renewcommand\thesubsection{\hspace{.5em}(\alph{subsection})\hspace{-.5em}}
+
+
+% symbols for much greater / much less than 
+\DeclareMathSymbol{\Lt}{3}{matha}{"CE}
+\DeclareMathSymbol{\Gt}{3}{matha}{"CF}
+
+
+% % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % % 
+\begin{document}
+
+
+\title{Lapse Evolution Notes}
+\author{W. K. Black} 
+
+% title
+\hfill W. K. Black
+\vspace{-.25cm}
+\begin{center}
+    {\Huge Lapse Evolution Notes} \\
+    \vspace{.125cm}
+    {\small May 2025}
+\end{center}
+\vspace{-.5cm}
+\hrulefill
+\vspace{.125cm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+I here outline briefly how the lapse is evolved in BSSN, 
+including several shock-avoiding choices. 
+I then describe several alternate families to the current ones on the market. 
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% %%%%%%%%%%%%%%%%%%%%%
+\subsection*{The Bona--Mass{\'o} function}
+
+In 1994, \href{https://arxiv.org/abs/gr-qc/9412071}{Bona, Masso, Seidel, and Stela} outlined a family of slicing conditions: 
+\begin{equation} \label{eqn:lapse_dt_log}
+  (\partial_t - \beta^r \partial_r) \ln \alpha = - \alpha Q = - \alpha f(\alpha) {\rm \, tr \,} K
+\end{equation}
+which is now typically evolved as 
+\begin{equation} \label{eqn:lapse_dt}
+  \frac{d}{dt} \alpha \equiv (\partial_t - \mathcal{L}_\beta) \alpha = - \alpha^2 f(\alpha) K
+\end{equation}
+(permitting negative lapse). 
+The function $f(\alpha)$ is now known as the Bona--Mass{\'o} function. They list several well-known options: 
+\begin{itemize}
+  \item $f(\alpha) = 0$ is geodesic slicing (coordinates fall into the BHs; unstable) 
+  \item $f(\alpha) = 1$ is harmonic slicing (good for propagating GWs; gauge speed = $c$) 
+  \item $f(\alpha) = \infty$ is maximal slicing (matching the curvature of the BHs; avoids singularities) 
+\end{itemize}
+This family of slicing conditions have gauge speeds $-\beta^k \pm \alpha \sqrt{f \gamma^{kk}}$. Therefore negative $f$ give rise to imaginary gauge speeds and maximal slicing has infinite gauge speed. 
+In order to avoid singularities, we want a gauge speed greater than the speed of light, requiring $f(\alpha > 1)$. 
+One particularly effective choice is
+\begin{equation}
+  f(\alpha) \propto 1/\alpha
+\end{equation}
+known as ``1+log'' slicing. It mimics harmonic slicing far from the singularities and maximal slicing near the singularities, allowing for both GW propagation and avoiding of singularities. 
+It seems that we therefore want, in general, a Bona--Mass{\'o} function which is constant in the far field and approaches infinity near the punctures. 
+% perhaps you want actually equal to infinity post-merger, once the remnant has slowed down sufficiently? 
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% %%%%%%%%%%%%%%%%%%%%%
+\subsection*{Shock-avoiding slices}
+
+In 1996, \href{https://arxiv.org/abs/gr-qc/9609015}{Alcubierre} found that, to avoid one family of gauge shocks, we must have
+\begin{equation} \label{eqn:shock_ODE}
+  1 - f - \alpha f'/2 = 0.
+\end{equation}
+In particular, this originates from the expression
+\begin{equation} \label{eqn:shock_amp}
+  \frac{1}{\sqrt{f}} (1 - f - \alpha f'/2) 
+\end{equation}
+multiplying shock modes, thus requiring it to be zero to eliminate them. 
+
+Equation~\ref{eqn:shock_ODE} can be solved directly, yielding the shock-avoiding Bona--Mass{\'o} function
+\begin{equation} \label{eqn:shock_full}
+  f(\alpha) = 1 + \frac{\kappa}{\alpha^2}
+\end{equation}
+
+
+
+In 2002, \href{https://arxiv.org/abs/gr-qc/0210050}{Alcubierre} showed that Eq.~\ref{eqn:shock_ODE} arises generally (outside of BSSN) to avoid shocks. 
+He then solves the shock-avoiding ODE to various orders, yielding a zeroth order function
+\begin{equation} \label{eqn:shock_0th}
+  f(\alpha) = \frac{a_0^2}{(2-a_0) + 2(a_0-1)\alpha}
+\end{equation}
+($a_0 = 1$ is harmonic slicing; $a_0 = 2$ is $2/\alpha$, which is perhaps why this gauge choice is so successful)
+and a first-order function
+\begin{equation} \label{eqn:shock_1st} 
+  f(\alpha) = \frac{a_0^3}{(4-3a_0) + \alpha(1-a_0)[(4-a_0)\alpha-8]}
+\end{equation}
+($a_0=1$ is harmonic slicing) 
+which, using $a_0 = 4/3$, simplifies to 
+\begin{equation} \label{eqn:shock_1st_4/3}
+  f(\alpha) = \frac{8}{3\alpha(3-\alpha)}
+\end{equation}
+if you demand $1/\alpha$ behavior near the punctures ($\alpha \rightarrow 0$). This has gauge speed $\sqrt{4/3} \doteq 1.15$, which is $\sim 20\%$ slower then $\sqrt{2} \doteq 1.41$, nearly $3\times$ closer to the speed of light. 
+
+In 2017, \href{http://dx.doi.org/10.1103/PhysRevD.95.024033}{Ruchlin, Healy, Lousto, \& Zlochower} tested out several gauges: 
+\begin{itemize}
+  \item $f(\alpha) = 1/\alpha$ ($v=c$; largest waveform noise; often worst constraint violations) % ``more convenient when dealing with highly boosted moving punctures'' 
+  \item $f(\alpha) = 8/[3\alpha(3-\alpha)]$ ($v=\sqrt{4/3} c$; bad waveform noise initially; medium constraint violations) 
+  \item $f(\alpha) = 2/\alpha$ ($v=\sqrt{2} c$; low waveform noise, low constraint violations) 
+\end{itemize}
+They point out that \href{https://arxiv.org/abs/1404.6523}{Etienne+14} shows that higher gauge speeds are preferred in the early evolution. 
+
+
+
+
+
+In 2022, 
+\href{https://arxiv.org/abs/2201.08857}{Baumgarte \& de Oliveira} analytically investigated several functions. 
+\begin{itemize}
+  \item $f(\alpha) = k / \alpha$; $k=2$ is standard, but $k \doteq 1.46263$ gives $\alpha \propto r$ near the punctures
+  \item $f(\alpha) = (1-\alpha) / \alpha$ (\href{https://arxiv.org/abs/1403.5484}{Dennison \& Baumgarte '14}; not ideal, as $f \rightarrow 0$ as $\alpha \rightarrow 1$, but $\alpha = 1 - M/R$) 
+  \item $f(\alpha) = 1 + \kappa / \alpha^2$ (full shock avoidance) 
+  \item $f(\alpha) = a_0^2 / [2\alpha + (a_0 - 2) \alpha^2]$ (zeroth-order shock avoidance enforcing $f(\alpha) \propto 1/\alpha$ as $\alpha \rightarrow 0$) 
+    \begin{itemize}
+      \item $a_0 = 4/3$ $\rightarrow$ $f(\alpha) = 8/[3\alpha(3-\alpha)]$ (first-order shock-avoidance) 
+        % point to [7] (Alcubierre '03) & [24] (Ruchlin...Zlochower '17) as examples
+      \item $a_0 = 1.7365$ $\rightarrow$ $\alpha \propto r$ near punctures
+      \item $a_0 = 2$ $\rightarrow$ $f(\alpha) = 2/\alpha$
+    \end{itemize}
+\end{itemize}
+
+
+
+Later in 2022, \href{https://arxiv.org/abs/2207.06376}{Baumgarte \& Hilditch} compared two formations: 
+\begin{itemize}
+  \item $f(\alpha) = 2/\alpha$ exponentially quickly settles
+  \item $f(\alpha) = 1 + \kappa / \alpha^2$ for $\kappa \in \{1, 2/3\}$ leads to more gauge oscillations (worse for $\kappa = 2/3$)
+\end{itemize}
+While the latter does permit negative lapse, it doesn't seem to affect stability of the simulation. They found similar stability \& accuracy between all their gauge choices. 
+
+
+In 2023, \href{https://arxiv.org/abs/2207.12438}{Li+22}: investigated choice of $f(\alpha)$ for charged extremal BHs
+\begin{itemize}
+  \item compares $k/\alpha$, $(1-\alpha)/\alpha$, $1+\kappa / \alpha^2$, and $a_0^2 / (2 \alpha + (a_0-2) \alpha^2)$. 
+\end{itemize}
+
+Later in 2023, \href{https://arxiv.org/abs/2301.05874}{Li+23} shows analytically that while the standard function $f=2/\alpha$ exponentially damps features in the lapse, Eq.~\ref{eqn:shock_full} gives rise to an intrinsic ringing (no intrinsic damping) with rough oscillation speeds: 
+  angular frequency $\omega^2 = \frac{8 \kappa}{9M^2}$; 
+  period $P = \frac{3\pi M}{\sqrt{2 \kappa}}$. 
+
+
+
+
+
+% \newpage 
+
+\subsection*{Summary}
+In the Bona--Mass{\'o} function $f(\alpha)$ in the lapse evolution, we have coordinate propagation speed $\sqrt{f}$. We therefore exclude $f<0$, which would give imaginary propagation speeds. We also exclude $f<1$, where coordinates move slower than the speed of light, and would therefore fall into the BH. With $f=1$, we have harmonic slicing, which is good for low-amplitude GW propagation. However, to avoid singularities, we want something like maximal slicing ($f=\infty$). 
+One simple example of this is $f=2/\alpha$, the most common Bona--Mass{\'o} function used in NR today. This then diverges as we approach the punctures and approaches a constant far from the punctures. 
+
+We may wish to explicitly prevent shocks. Ensuring that $f$ satisfies Eq.~\ref{eqn:shock_ODE} eliminates one family of coordinate shocks. Fully satisfying the condition results in $f=1+\kappa/\alpha^2$ (which reduces to harmonic slicing with $\kappa = 0$). The main downside of this function is that it permits negative lapse and facilitates continued gauge oscillations (whereas the standard $f=2/\alpha$ exponentially damps
+One can instead only satisfy the condition partially, to a given order of $\epsilon = 1 - \alpha$. This gives rise to several shock-avoiding gauge options. One such option, Eq.~\ref{eqn:shock_0th}, reduces to $2/\alpha$, implying that the standard Bona--Mass{\'o} function is shock-avoiding to 0th order, in part explaining its success. 
+Alternate formulations give higher orders of shock avoidance; it seems the more successful of these tend to be $\propto 1/\alpha$ near the punctures. 
+
+\begin{table}[!ht]\centering
+  \begin{tabular}{clll}
+  \hline
+  $f(\alpha)$ & pars & speed$/c$ & notes \\
+  \hline
+  \hline 
+  0 & -- & 0 & geodesic slicing; coords fall in; unstable \\
+  \hline 
+  1 & -- & $1$ & harmonic slicing; propagates GWs well \\
+  \hline 
+  $k/\alpha$ & $k \geq 1$ & $\sqrt{k}$ & ``1+log slicing`` (standard) \\
+    & $k = 1$ & $1$ & high waveform noise; worst c.v.s; crashes \\
+    & $k \doteq 1.46$ & $\doteq 1.21$ & $\alpha \propto r$ near punctures \\
+    & $k=2$ & $\sqrt{2}\,c$ & low $\Psi_4$ noise; low c.v.s; rapid settling \\
+  \hline 
+  $(1-\alpha)/\alpha$ & -- & $\to 0$ & $\alpha = 1 - M/R$; $f\to0$ as $\alpha\to1$; not ideal \\
+  \hline 
+  $1+\kappa/\alpha^2$ & $\kappa > 0$ & $\sqrt{1+\kappa}$ & full shock avoidance; permits $\alpha < 0$; rings \\
+    & $\kappa=1$ & $\sqrt{2}$ & gauge oscillations \\
+    & $\kappa=2/3$ & $\doteq 1.29$ & even more gauge oscillations \\
+  \hline 
+  $\frac{a_0^2}{(2 - a_0) + 2 (a_0 - 1) \alpha}$ & $a_0 > 0$ & $\sqrt{f}$ & 0th-$\mathcal{O}$ shock-avoiding \\
+    & $a_0=1$ & $1$ & harmonic slicing \\
+  $\frac{a_0^2}{2\alpha + (a_0-2)\alpha^2}$ & $a_0 > 0$ & $\sqrt{f}$ & 0th-$\mathcal{O}$ shock-avoiding; $f \propto 1/\alpha$ as $\alpha \to 0$ \\
+    & $a_0 \doteq 1.74$ & $\doteq 1.32$ & $\alpha\propto r$ near punctures \\
+    & $a_0=2$ & $\sqrt{2}$ & $f=2/\alpha$ \\
+    & $a_0=4/3$ & $\sqrt{4/3}$ & $f=8/[3\alpha(3-\alpha)]$ (1st-$\mathcal{O}$ shock-avoiding) \\
+  \hline 
+  $\frac{a_0^3}{(4-3a_0) + \alpha(1-a_0)[(4-a_0)\alpha-8]}$ & $a_0 \geq 1$ & $\sqrt{f}$ & 1st-$\mathcal{O}$ shock-avoiding \\
+    & $a_0=4/3$ & $\sqrt{4/3}$ & $f=8/[3\alpha(3-\alpha)]$; moderate c.v.s \\ 
+  \hline 
+  $\infty$ & -- & $\infty$ & maximal slicing; avoids singularities \\
+  \hline
+  \end{tabular}
+  \caption{
+    Summary of Bona--Mass{\'o} slicing functions and their properties. 
+    Here ``c.v.s'' denotes constraint violations. 
+    See text for references and further discussion. 
+    % https://www.perplexity.ai/search/i-d-like-help-turning-the-foll-rZh8dpfMQuSt5JBFsI3SYQ#3
+  }
+  \label{tab:summary}
+\end{table}
+
+
+
+\newpage 
+\subsection*{Alternate formulations}
+Following \href{https://arxiv.org/abs/gr-qc/0210050}{Alcubierre '02}, I here derive several new shock-avoiding Bona--Mass{\'o} functions. 
+
+\subsubsection*{Single terms}
+
+First, consider a Laurent series expansion ($\alpha = 1 - \epsilon$): 
+\begin{align}
+  f(\alpha) &= \cdots + a_{-3} \epsilon^{-3} + a_{-2} \epsilon^{-2} + a_{-1} \epsilon^{-1} + a_0 + a_1 \epsilon + a_2 \epsilon^2 + a_3 \epsilon^3 + \cdots \\
+  f(\alpha) &= \cdots + b_{-3} \alpha^{-3} + b_{-2} \alpha^{-2} + b_{-1} \alpha^{-1} + b_0 + b_1 \alpha + b_2 \alpha^2 + b_3 \alpha^3 + \cdots = \sum_{m=-\infty}^{+\infty} b_m \alpha^m
+\end{align}
+then
+\begin{align}
+  E = 1 - f - \alpha f'/2 
+  &= 1 - \sum_{m=-\infty}^{+\infty} b_m \alpha^m - \frac{1}{2} \alpha \sum_{m=-\infty}^{+\infty} b_m \, \partial_\alpha \alpha^m \\
+  &= 1 - \sum_{m=-\infty}^{+\infty} b_m \alpha^m - \frac{1}{2} \sum_{\substack{m=-\infty\\m\ne 0}}^{+\infty} b_m m \alpha^m \\
+  &= 1 - b_0 - \sum_{\substack{m=-\infty\\m\ne 0}}^{+\infty} b_m \alpha^m \, \left( 1 + \frac{1}{2} m \right) 
+\end{align}
+Now for $m=2$ the parenthetical is zero, so $b_2$ can take any value; its value does not affect the presence of shocks. 
+If we then set $b_0 = 1$, then we have the main portions of Eq.~\ref{eqn:shock_full}: $f = 1 + b_2/\alpha^2$. 
+We can also now see that $f=2/\alpha$ is shock-avoiding at $\alpha = 1$, since $b_m = 2 \delta_{m,-1}$ (where $\delta_{i,j}$ is the Kronecker delta) gives us $E = 1 - 2 \alpha^{-1} (1+\frac12(-1)) = 1 - \alpha \xrightarrow[]{\alpha \to 1} 0$ (zeroth-order shock-avoiding). 
+
+By the same token, we could say the optimal coefficient is $b_m = 1/(1+m/2)$, giving us: 
+\begin{equation} \label{eqn:optimal_single}
+  \{ \cdots, \, -\frac25 \alpha^{-7}, \, -\frac12 \alpha^{-6}, \, -\frac23\alpha^{-5}, \, -\alpha^{-4}, \, -2\alpha^{-3}, \, 
+  \boxed{\kappa \alpha^{-2}, \, 
+  2 \alpha^{-1}, \, 1 \alpha^0}, \, \frac23 \alpha^1, \, \frac12 \alpha^2, \, \frac25 \alpha^3, \, \cdots \}
+\end{equation}
+These coefficients then give optimal values if that value were the only one used, aiming for zeroth-order shock-avoidance. 
+(Note $\kappa \alpha^{-2}$ is the single exception; the value of $\kappa$ does not affect shock avoidance, so no $\kappa$ makes $f=\kappa \alpha^{-2}$ shock-avoidant.) 
+Each of $f=-\alpha^{-4}$, $f=\frac23\alpha$, or $\frac25 \alpha^3$ should therefore show zeroth-order shock avoidance. 
+However, if we want to avoid singularities, we must have $f \geq 1$; this excludes $m<-2$ (negative coefficients) and $m>0$ ($b_m < 1$) as single coefficients. This limits us to functions $f = 1 + \kappa / \alpha^2$ (fully shock avoiding), $f=2/\alpha$ (standard gauge; zeroth-order shock-avoiding), and $f=1$ (harmonic gauge; special case of the fully shock avoiding gauge) as viable functions. 
+
+
+\subsubsection*{Numerator formulation}
+
+Consider now more complex functions---we can satisfy $E=0$ to zeroth order without requiring the above prefactors or structure to $f$. \href{https://arxiv.org/abs/gr-qc/0210050}{Alcubierre '02} considers expansions in $\epsilon = 1 - \alpha$ to derive his zeroth- (Eq.~\ref{eqn:shock_0th}) and first-order (Eq.~\ref{eqn:shock_1st}) functions. These formulations are not unique. 
+% 
+Let 
+\begin{equation}
+  f = \frac{2}{\alpha} \, g, 
+\end{equation}
+promoting the standard lapse evolution formulation. For $f>0$, we must have $g>0$; for $f \geq 1$ we must have $g \geq \frac12$. We then have 
+\begin{align}
+  f' &= \frac{2}{\alpha} g' - \frac{2}{\alpha^2} g 
+  = \frac{2}{\alpha} \left( g' - \frac{1}{\alpha} g \right) \\
+\intertext{yielding} 
+  E &= 1 - \frac{2}{\alpha} g - \left( g' - \frac{1}{\alpha} g \right)
+  = 1 - \frac{1}{\alpha} g - g'
+\end{align}
+serves as an equivalent condition. We can then expand about $\epsilon = 1 - \alpha$ for $g$: 
+\begin{align}
+  g &= a_0 + a_1 \epsilon + a_2 \epsilon^2 + \cdots \\
+  E &= (1 + a_1 - a_0) 
+     + (2 a_2 - (a_0 + a_1)) \epsilon
+     + (3 a_3 - (a_0 + a_1 + a_2)) \epsilon^2
+     + \cdots 
+\end{align}
+So for $E=0$ to zeroth order, we need $a_1 = a_0 - 1$ (for $g \geq \frac12$ we need $a_0 \geq \frac12$). 
+For $E=0$ to incrementally higher order, we cumulatively require $a_i = a_0 - \frac12$. The first few expansions are then 
+\begin{align}
+  g_0 &= 2 \left( a_0 - \frac12 \right) - \left( a_0-1 \right) \alpha \\
+  g_1 &= 3 \left( a_0 - \frac12 \right) - 3 \left( a_0 - \frac{2}{3} \right) \alpha + \left( a_0-\frac12 \right) \alpha^2 \\
+  g_2 &= 4 \left( a_0 - \frac12 \right) - 6 \left( a_0 - \frac{7}{12} \right) \alpha + 4 \left( a_0 - \frac12 \right) \alpha^2 - \left( a_0 - \frac12 \right) \alpha^3 \\
+  g_3 &= 5 \left( a_0 - \frac12 \right) - 10 \left( a_0 - \frac{11}{20} \right) \alpha + 10 \left( a_0 - \frac12 \right) \alpha^2 - 5 \left( a_0 - \frac12 \right) \alpha^3 +  \left( a_0 - \frac12 \right) \alpha^4
+\end{align}
+These require $a_0 \geq \{\frac34, \frac23, \frac58, \frac35\}$ respectively to ensure $g \geq \frac12$ (with exception of $a_0 = \frac12$, which results in harmonic gauge). 
+Using the unique values of $a_0$ for each which turn $g(\alpha=0)=1$ 
+% a_0 = {1, 5/6, 3/4, 7/10, ... 
+yields
+\begin{align}
+  \text{zeroth order} && f_0 &= \frac{2}{\alpha} \left( 1 \right) \\
+  \text{first order} && f_1 &= \frac{2}{\alpha} \left( 1 - \frac12 \alpha + \frac13 \alpha^2 \right) \label{eqn:1st_N} \\
+  \text{second order} && f_2 &= \frac{2}{\alpha} \left( 1 - \alpha + \alpha^2 - \frac{1}{4} \alpha^3 \right) \\
+  \text{third order} && f_3 &= \frac{2}{\alpha} \left( 1 - \frac32 \alpha + 2 \alpha^2 - \alpha^3 + \frac15 \alpha^4 \right)
+\end{align}
+Alternatively, turning $g(\alpha=1)=1$ requires $a_0=1$, which gives a separate set of conditions. 
+Because the shock reduction is tuned to $\alpha \sim 1$, keeping the outer regions as $2/\alpha$ has less utility than preserving the inner regions. These functions turn out to have significantly larger shock amplitudes (comparing Eq.~\ref{eqn:shock_amp}). 
+\iffalse 
+\begin{align}
+  \text{zeroth order} && f_0 &= \frac{2}{\alpha} \left( \frac22 \right) = \frac{2}{\alpha} \\
+  \text{first order} && f_1 &= \frac{2}{\alpha} \left( \frac32 - \alpha + \frac12 \alpha^2 \right) \\
+  \text{second order} && f_2 &= \frac{2}{\alpha} \left( \frac42 - \frac52 \alpha + 2 \alpha^2 - \frac{1}{2} \alpha^3 \right) \\
+  \text{third order} && f_3 &= \frac{2}{\alpha} \left( \frac52 - \frac92 \alpha + 5 \alpha^2 - \frac{5}{2} \alpha^3 + \frac12 \alpha^4 \right) 
+\end{align}
+Everything of this construction is $\propto 1/\alpha$ as $\alpha \to 0$; the former series (24--27) keeps the interior as $\sim \frac{2}{\alpha}$ whereas the later series (28--31) keeps the exterior as $\sim \frac{2}{\alpha}$. As it's the exterior we're tuning to shocks, perhaps only the interior should be kept as $2/\alpha$. 
+\fi 
+% Plotting magnitudes of the shock amplitude (Eq.~\ref{eqn:shock_amp}), we see significantly worse inner shock amplitudes 
+
+
+
+\subsubsection*{Denominator formulation}
+
+
+We now turn to inverse formulations. Define 
+\begin{align}
+  g &= \frac{1}{a_0 + a_1 \epsilon + a_2 \epsilon^2 + \cdots }.
+\intertext{Then}
+  E &= \left( 1 - \frac{1}{a_0} - \frac{a_1}{{a_0}^2} \right) - \left( \frac{1}{a_0} - 2\frac{{a_1}^2}{{a_0}^3} + \frac{2 a_2 - a_1}{{a_0}^2} \right) \epsilon + \cdots 
+\end{align}
+To establish $E=0$ to zeroth order, we then need $a_1 = a_0 (a_0 - 1)$. 
+For first order, $a_2 = \frac12 {a_0}^2 (2 a_0 - 3)$. 
+For second order, $a_3 = \frac12 {a_0}^2 (1 - 4 a_0 + 2 {a_0}^2)$. 
+For third order, $a_4 = \frac14 {a_0}^3 (5 - 10 a_0 + 4 {a_0}^2)$. 
+The first few items are then:
+\begin{align}
+  \text{zeroth order} && g &= \frac{1}{{a_0}^2 + (1-a_0) a_0 \alpha} && a_0 \in \left( 0, \sqrt{2} \right] \\
+  \text{first order} && g &= \frac{1}{({a_0}^3 - \frac12 {a_0}^2) + (a_0 + 2 {a_0}^2 - 2 {a_0}^3) \alpha + ({a_0}^3 - \frac32 {a_0}^2) \alpha^2} && a_0 \in \left( \frac12, 1.45 \right]
+\end{align}
+If we then mandate as before $g(\alpha=0)=1$ (so $f(\alpha=0) = 2/\alpha$), we have 
+\begin{align}
+  \text{zeroth order} && f &= \frac{2}{\alpha} \\
+  \text{first order} && f &\doteq \frac{2}{\alpha} \frac{1}{1 + .631 \alpha - .0434 \alpha^2} \\
+  \text{second order} && f &\doteq \frac{2}{\alpha} \frac{1}{1 + 1.963 \alpha - 2.259 \alpha^2 + .677 \alpha^3}
+\end{align}
+However, when you plot the shock prefactor (Eq.~\ref{eqn:shock_amp}), we see slightly better behavior at large $\alpha$ from the numerator version of $g$ than from the denominator version of $g$. We also have faster convergence toward $2/\alpha$ as $\alpha \to 0$. (Not to mention that these are inexact, requiring root solving, and have multiple roots at times, so all-around, they're quite ugly.) 
+\iffalse 
+Alternatively, if we mandate $1/g(0) = 0$ ($a_0 = \{1/2, 1\}$), we have 
+\begin{align}
+  \text{first order} && f &= \frac{2}{\alpha} \frac{1}{\frac34 \alpha - \frac14 \alpha^2} 
+  = \frac{8}{\alpha^2(3 - \alpha)} \\
+  \text{second order} && f &= \frac{2}{\alpha} \frac{1}{\frac52 \alpha - 2 \alpha^2 + \frac12 \alpha^3}
+  = \frac{4}{\alpha^2 (5 - 2 \alpha + \alpha^2)} 
+\end{align}
+\fi 
+Note that with first order, $a_0 = 3/2$ retrieves Eq.~\ref{eqn:shock_1st_4/3}. We thus see that Eq.~\ref{eqn:shock_1st_4/3} is part of a family, not a unique solution. 
+
+
+
+
+
+\subsubsection*{Analysis}
+
+We therefore have a set of shock-avoiding equations which converge toward $2/\alpha$ as $\alpha \to 0$. 
+It now remains to pick some and test them out. 
+
+Aesthetically, looking at Eqs.~\ref{eqn:lapse_dt_log} \& \ref{eqn:lapse_dt}, I feel like we shouldn't have $f \propto \alpha^{<-2}$; in contrast, $f\propto \alpha^{-1}$ and $f\propto \alpha^{-2}$ seem like natural choices. I like the idea of not having too large powers of $\alpha$, but perhaps that doesn't matter much. Eq.~\ref{eqn:optimal_single} seems to justify keeping the overall power of $f$ limited to $\alpha^{-2}$ to $\alpha^0$ overall, but that's not technically necessary. 
+
+So let's do some testing! 
+
+\vspace{.5cm}
+\noindent TODO: 
+\begin{itemize}
+  \item show plots of shock amplitude vs $\alpha$ for each of these. 
+  \item show expected lapse behavior
+  \item show plots of actually implementing these gauges. 
+\end{itemize}
+
+
+
+
+
+
+
+\newpage 
+\subsubsection*{New Idea}
+I saw some significant gains post-merger using Eq.~\eqref{eqn:1st_N}, so I think it may be useful to do something like transition from $g=1$ to a first-order scheme post-merger, using e.g. $1/(1 + ds)$, where $ds$ is the separation distance between BHs, and will go from near zero to near one as the BHs merge. So we can set up some simple function: 
+\begin{align}
+  g &= a_0 + a_1 \epsilon + a_2 \epsilon^2
+\intertext{with}
+  E &= (1 + a_1 - a_0) 
+     + (2 a_2 - (a_0 + a_1)) \epsilon
+     - (a_0 + a_1 + a_2) \epsilon^2
+\end{align}
+Mandating 0th-order shock-avoidance requires $1 + a_1 - a_0 = 0$, so $a_1 = a_0 - 1$. This then gives us
+\begin{align}
+  g &= a_0 + (a_0 - 1) \epsilon + a_2 \epsilon^2 \\
+    &= a_0 + (a_0 - 1) (1 - \alpha) + a_2 (1 - \alpha)^2 \\
+    &= a_0 + a_0 - 1 - \alpha (a_0 - 1) + a_2 (1 - 2 \alpha + \alpha^2) \\
+    &= (2 a_0 - 1 + a_2) - \alpha (a_0 - 1 + 2 a_2) + \alpha^2 a_2
+\intertext{with}
+  E &= (2 a_2 - (2 a_0 - 1)) \epsilon
+     - (2 a_0 - 1 + a_2) \epsilon^2
+\end{align}
+1st-order shock-avoidance will require $2 a_2 - 2 a_0 + 1 = 0$, so $a_2 = a_0 - \frac12$. If we then want to transition from $g = 1$ to some first-order shock-avoiding scheme, then we start with $a_0 = 1$ and $a_1 = a_2 = 0$. We'll then move from $a_2 = 0 \to a_0 - \frac12$. For example, we could then set
+\begin{equation}
+  a_2 = \frac{1}{1 + ds} \left( a_0 - \frac12 \right) 
+\end{equation}
+This leaves only the end value of $a_0$ to be determined. Let's focus on post-merger, where we have $a_2 = a_0 - 1/2$. This gives us
+\begin{align}
+  g &\to 3 (a_0 - 1/2) - \alpha (3 a_0 - 2) + \alpha^2 (a_0 - 1/2)
+\intertext{with}
+  E &\to 3 (a_0 - 1/2) 
+\end{align}
+It's then immediately apparent that we could have a second-order-shock-avoiding function if $a_0 = 1/2$. Indeed, this recovers harmonic gauge, and is thus fully shock-avoidant. If we needed to update the lapse, this would be bad, as near the BHs we'd have $\partial_t \alpha = 0$. But maybe it'd work well, since we have a static black hole at that point. I'm just concerned that with a gauge speed of $c$ we'd have coordinates fall into the BH, which would lead to coordinate instabilities. So I don't think that's desirable. 
+
+Another option would be to keep $g(\alpha = 0) = 1$, preserving $f = 2/\alpha$ behavior throughout at the puncture. This would require $a_0 = 5/6$, yielding
+\begin{equation}
+  g \to 1 - \frac12 \alpha + \frac13 \alpha^2
+\end{equation}
+(with $E \to 1$) which is pleasing to the eye, with its geometric pattern of coefficients. 
+
+One more option would be to set the middle term to zero, using $a_0 = 2/3$. Then 
+\begin{align}
+  g &\to \frac12 + \frac16 \alpha^2
+\intertext{so that}
+  f &\to \frac{1}{\alpha} + \frac{\alpha}{3}
+\end{align}
+(with $E \to 1/2$). The symmetry is nice, and we see that we have lower $E$ than the previous case. 
+
+We thus have final $a_0$ values $a = \{ 1/2, 2/3, 5/6 \} = \{ 3/6, 4/6, 5/6 \}$ as our span of consideration here. :) 
+
+Using a general ending $a_0$ value $a$, we then have coefficients
+\begin{align}
+  a_0 &= 1 \to a \\
+  a_1 &= 1 - a_0 \\
+  a_2 &= 0 \to a_0 - \frac12
+\end{align}
+Since $1/(1+ds)$ runs from $\sim 0$ to $\sim 1$, we can use it as a transition function: 
+\begin{align}
+  a_0 &= 1 - \frac{1}{1 + ds} (1 - a) \\
+  a_1 &= 1 - a_0 = \frac{1}{1 + ds} (1 - a) \\
+  a_2 &= \frac{1}{1 + ds} \left( a_0 - \frac12 \right) 
+\end{align}
+Thus at $ds \to \infty$ we have $\vec a = \{ 1, 0, 0 \}$ and as $ds \to 0$ we have $\vec a = \{ a, 1 - a, a - \frac12 \}$, as required. 
+
+Some other transition function may make more sense, like $T = 1/(1 + ds^2)$ would have a sharper transition, with less higher-order terms initially. 
+Using some generic transition function $T$, we then have 
+\begin{align}
+  g \equiv& (2 a_0 - 1 + a_2) - \alpha (a_0 - 1 + 2 a_2) + \alpha^2 a_2 \\
+    =& (2 (1-T(1-a)) - 1 + T((1-T(1-a)) - 1/2)) \nonumber \\
+     &- \alpha ( (1-T(1-a)) - 1 + 2 T((1-T(1-a)) - 1/2)) \\
+     &+ \alpha^2 T((1-T(1-a)) - 1/2) \nonumber \\
+    =& (1-T(1-a)) + T (1-a) \epsilon + T (1/2-T(1-a)) \epsilon^2
+\end{align}
+(where $\epsilon = 1 - \alpha$). 
+
+Testing out $a = 5/6$ now... looks like it does indeed give a $\sim 20\%$ reduction of c.v.s post-merger! 
+
+
+
+
+
+
+
+
+
+
+
+
+\end{document}
+% \texorpdfstring{$tmp$}{Lg}
+% \substack{l=1\\l~\mathrm{odd}}

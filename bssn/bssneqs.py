@@ -75,6 +75,10 @@ class BSSN(Equations):
         sommerfeld_tail_model="single",
         sommerfeld_tail_width=1.1,
         sponge_width=20.0,
+        chi_floor=0.0,
+        enforce_det=False,
+        enforce_traceA=False,
+        det_reduction="none",
     ):
         """
         Initialize the BSSN equations.
@@ -105,6 +109,24 @@ class BSSN(Equations):
         sponge_width : float
             Gaussian sponge scale when outer_bc is Sponge.  Default 20.0,
             unchanged from the previous hard-coded value.
+        chi_floor : float
+            If > 0, clip chi from below after every RK stage.  Default 0
+            leaves the field untouched.
+        enforce_det : bool
+            If True, rescale g_rr and g_tt after every RK stage so that
+            det(gtilde)/det(flat) = g_rr (g_tt/r^2)^2 equals 1 (the
+            Lagrangian algebraic constraint).  Default False.
+        enforce_traceA : bool
+            Accepted for compatibility; in spherical symmetry only A_rr
+            is evolved and A_tt is defined to make tr A = 0, so this
+            projection is a no-op.  Default False.
+        det_reduction : {"none", "A", "B"}
+            Opt-in exact ab^2=1 reduction.  "none" (default) leaves a and
+            g_tt independent.  "A" evolves b=g_tt/r^2 and sets a=1/b^2,
+            with chain-rule derivatives and KO on b.  "B" evolves
+            s=-ln(b)/2 with a=e^{4s}, b=e^{-2s}, chain-rule derivatives
+            and KO on s.  Incompatible with enforce_det (a different
+            projection) and with Eulerian BSSN.  Defaults unchanged.
         lapse_gauge : gauges.LapseGauge
             Lapse gauge from gauges.LAPSE_GAUGES; default 1+log with k = 2.
             A gauge with n_aux = 1 (the telegrapher) adds a 10th evolved field.
@@ -118,10 +140,32 @@ class BSSN(Equations):
             raise ValueError("sommerfeld_tail_width must be a positive finite number")
         if not np.isfinite(sponge_width) or sponge_width <= 0.0:
             raise ValueError("sponge_width must be a positive finite number")
+        if not np.isfinite(chi_floor) or chi_floor < 0.0:
+            raise ValueError("chi_floor must be a finite number >= 0")
+        if not isinstance(enforce_det, (bool, np.bool_)):
+            raise ValueError("enforce_det must be a boolean")
+        if not isinstance(enforce_traceA, (bool, np.bool_)):
+            raise ValueError("enforce_traceA must be a boolean")
+        if det_reduction is None:
+            det_reduction = "none"
+        det_reduction = str(det_reduction).strip()
+        aliases = {"none": "none", "": "none", "A": "A", "a_from_b": "A",
+                   "B": "B", "s": "B"}
+        if det_reduction not in aliases:
+            raise ValueError("det_reduction must be 'none', 'A', or 'B'")
+        det_reduction = aliases[det_reduction]
+        if det_reduction in ("A", "B") and bool(enforce_det):
+            raise ValueError("det_reduction A/B is mutually exclusive with enforce_det")
+        if det_reduction in ("A", "B") and gbssn_system.eqs != 1:
+            raise ValueError("det_reduction A/B requires Lagrangian BSSN (gbssn_eqs=1)")
         self.sommerfeld_tail = sommerfeld_tail
         self.sommerfeld_tail_model = sommerfeld_tail_model
         self.sommerfeld_tail_width = float(sommerfeld_tail_width)
         self.sponge_width = float(sponge_width)
+        self.chi_floor = float(chi_floor)
+        self.enforce_det = bool(enforce_det)
+        self.enforce_traceA = bool(enforce_traceA)
+        self.det_reduction = det_reduction
         if sommerfeld_tail and outer_bc == BSSNOuterBCType.SOMMERFELD:
             if sommerfeld_tail_model == "ls2":
                 self._tail_geometry = tail_bc.ls2_geometry(
@@ -148,6 +192,13 @@ class BSSN(Equations):
         self.have_d2 = have_d2
         self.r_horizon = 0.5 * M
         self.M_horizon = M
+        n = len(g.xi[0])
+        self._s = np.zeros(n)
+        self._b = np.zeros(n)
+        self._rhs_s = np.zeros(n)
+        self._rhs_b = np.zeros(n)
+        self._ad_s = np.zeros(n)
+        self._ad_b = np.zeros(n)
 
         self.U_CHI = 0
         self.U_GRR = 1
@@ -468,6 +519,12 @@ class BSSN(Equations):
             d2_alpha = g.D1.grad(d_alpha)
             d2_beta_r = g.D1.grad(d_beta_r)
 
+        if self.det_reduction in ("A", "B"):
+            self._apply_metric_reduction_derivs(
+                r, g, g_rr, g_tt, beta_r,
+                d_g_rr, d_g_tt, d2_g_rr, d2_g_tt, ad_g_rr, ad_g_tt,
+            )
+
         BSSN.rhs_chi(
             chi_rhs,
             alpha,
@@ -488,6 +545,10 @@ class BSSN(Equations):
         BSSN.rhs_g_tt(
             g_tt_rhs, alpha, A_rr, g_rr, g_tt, beta_r, d_g_rr, ad_g_tt, d_beta_r, v
         )
+        if self.det_reduction in ("A", "B"):
+            self._apply_metric_reduction_rhs(
+                r, alpha, A_rr, g_rr, g_tt, beta_r, d_beta_r, g_rr_rhs, g_tt_rhs
+            )
         BSSN.rhs_A_rr(
             A_rr_rhs,
             alpha,
@@ -1032,6 +1093,35 @@ class BSSN(Equations):
         if self.lapse_gauge.n_aux and not self.extended_domain:
             set_inner_regularity(u[self.U_LAPSE_AUX], ng, 1)  # A is even, like alpha
 
+        self._enforce_algebraic_constraints(u, g)
+
+    def _enforce_algebraic_constraints(self, u, g: Grid):
+        """Opt-in chi floor and det(gtilde)=det(flat) rescaling, after each RK stage."""
+        if self.chi_floor > 0.0:
+            np.maximum(u[self.U_CHI], self.chi_floor, out=u[self.U_CHI])
+
+        if self.det_reduction in ("A", "B"):
+            self._project_metric_reduction(u, g)
+
+        if self.enforce_det:
+            r = g.xi[0]
+            g_rr = u[self.U_GRR]
+            g_tt = u[self.U_GTT]
+            r2 = r * r
+            m = np.abs(r) > 1e-14
+            q = np.empty_like(g_tt)
+            q[m] = g_tt[m] / r2[m]
+            det = g_rr * q * q
+            good = m & np.isfinite(det) & (det > 1e-30)
+            if np.any(good):
+                fact = det[good] ** (-1.0 / 3.0)
+                g_rr[good] *= fact
+                g_tt[good] *= fact
+
+        # enforce_traceA: A_tt is not an evolved field; it is defined as
+        # A_tt = -A_rr g_tt / (2 g_rr) whenever it is used, so tr A = 0
+        # holds by construction.  Nothing to project.
+
     def cal_constraints(self, u, g: Grid):
         """
         Calculate the constraints for the BSSN equations.
@@ -1283,6 +1373,149 @@ class BSSN(Equations):
 
         return rh, mass_h, rTheta
 
+    def _b_s_from_metric(self, a, g_tt, r):
+        r2 = r * r
+        m = np.abs(r) > 1e-14
+        b = np.ones_like(a)
+        b[m] = g_tt[m] / r2[m]
+        s = np.zeros_like(a)
+        pos = m & np.isfinite(b) & (b > 0.0)
+        s[pos] = -0.5 * np.log(b[pos])
+        return b, s, m
+
+    def _apply_metric_reduction_derivs(
+        self, r, g, a, g_tt, beta_r,
+        d_a, d_g_tt, d2_a, d2_g_tt, ad_a, ad_g_tt,
+    ):
+        """Replace metric derivatives with chain-rule values from b or s."""
+        b, s, m = self._b_s_from_metric(a, g_tt, r)
+        self._b[:] = b
+        self._s[:] = s
+        use_ad = bool(getattr(g.D1, "HAVE_ADVECTIVE_DERIV", False))
+        dr = g.dx[0]
+        if self.det_reduction == "B":
+            d_s = g.D1.grad(s)
+            d2_s = g.D2.grad(s) if self.have_d2 else g.D1.grad(d_s)
+            if use_ad:
+                g.D1.advec_grad(self._ad_s, s, beta_r, dr)
+            else:
+                self._ad_s[:] = d_s
+            d_b = -2.0 * b * d_s
+            d2_b = 4.0 * b * d_s * d_s - 2.0 * b * d2_s
+            ad_b = -2.0 * b * self._ad_s
+            d_a[:] = 4.0 * a * d_s
+            d2_a[:] = 4.0 * a * (4.0 * d_s * d_s + d2_s)
+            ad_a[:] = 4.0 * a * self._ad_s
+        else:
+            d_b = g.D1.grad(b)
+            d2_b = g.D2.grad(b) if self.have_d2 else g.D1.grad(d_b)
+            if use_ad:
+                g.D1.advec_grad(self._ad_b, b, beta_r, dr)
+            else:
+                self._ad_b[:] = d_b
+            ad_b = self._ad_b
+            inv_b = np.zeros_like(b)
+            pos = m & np.isfinite(b) & (np.abs(b) > 1e-30)
+            inv_b[pos] = 1.0 / b[pos]
+            d_a[:] = -2.0 * a * inv_b * d_b
+            d2_a[:] = -2.0 * a * inv_b * d2_b + 6.0 * a * inv_b * inv_b * d_b * d_b
+            ad_a[:] = -2.0 * a * inv_b * ad_b
+        r2 = r * r
+        d_g_tt[:] = r2 * d_b + 2.0 * r * b
+        d2_g_tt[:] = r2 * d2_b + 4.0 * r * d_b + 2.0 * b
+        ad_g_tt[:] = r2 * ad_b + 2.0 * r * b * beta_r
+
+    def _apply_metric_reduction_rhs(
+        self, r, alpha, A_rr, a, g_tt, beta_r, d_beta_r, g_rr_rhs, g_tt_rhs
+    ):
+        """Overwrite metric RHS with the one-variable reduction."""
+        b = self._b
+        s = self._s
+        m = np.abs(r) > 1e-14
+        beta_over_r = np.empty_like(r)
+        beta_over_r[m] = beta_r[m] / r[m]
+        beta_over_r[~m] = d_beta_r[~m]
+        if self.det_reduction == "B":
+            rhs_s = (
+                -0.5 * alpha * A_rr * np.exp(-4.0 * s)
+                + beta_r * self._ad_s
+                - (1.0 / 3.0) * beta_over_r
+                + (1.0 / 3.0) * d_beta_r
+            )
+            self._rhs_s[:] = rhs_s
+            g_rr_rhs[:] = 4.0 * a * rhs_s
+            g_tt_rhs[:] = -2.0 * g_tt * rhs_s
+        else:
+            rhs_b = (
+                alpha * A_rr * b * b * b
+                + beta_r * self._ad_b
+                + (2.0 / 3.0) * b * (beta_over_r - d_beta_r)
+            )
+            self._rhs_b[:] = rhs_b
+            inv_b = np.zeros_like(b)
+            pos = m & np.isfinite(b) & (np.abs(b) > 1e-30)
+            inv_b[pos] = 1.0 / b[pos]
+            g_rr_rhs[:] = -2.0 * a * inv_b * rhs_b
+            g_tt_rhs[:] = (r * r) * rhs_b
+
+    def _project_metric_reduction(self, u, g):
+        """Put a and g_tt exactly on ab^2=1 from the evolved variable."""
+        r = g.xi[0]
+        r2 = r * r
+        m = np.abs(r) > 1e-14
+        if self.det_reduction == "B":
+            a = np.exp(4.0 * self._s)
+            b = np.exp(-2.0 * self._s)
+            u[self.U_GRR][m] = a[m]
+            u[self.U_GTT][m] = b[m] * r2[m]
+        else:
+            b = np.empty_like(r)
+            b[m] = u[self.U_GTT][m] / r2[m]
+            good = m & np.isfinite(b) & (b > 0.0)
+            u[self.U_GRR][good] = 1.0 / (b[good] ** 2)
+            self._b[:] = b
+            pos = good
+            self._s[pos] = -0.5 * np.log(b[pos])
+
+    def add_metric_reduction_dissipation(self, k, u, g):
+        """KO6 on all fields, but chain-ruled through b or s for the metric."""
+        if g.num_filters <= 0:
+            return
+        rhsfilters = [
+            fx for fx in g.Filter
+            if fx.get_apply_filter() == FilterApply.RHS
+        ]
+        if not rhsfilters:
+            return
+        skip = {self.U_GRR, self.U_GTT}
+        for i in range(self.Nu):
+            if i in skip:
+                continue
+            for fx in rhsfilters:
+                k[i] += fx.filter(u[i])
+        r = g.xi[0]
+        r2 = r * r
+        a = u[self.U_GRR]
+        g_tt = u[self.U_GTT]
+        b, s, m = self._b_s_from_metric(a, g_tt, r)
+        if self.det_reduction == "B":
+            ko_s = np.zeros_like(s)
+            for fx in rhsfilters:
+                ko_s += fx.filter(s)
+            self._rhs_s[:] += ko_s
+            k[self.U_GRR][m] += 4.0 * a[m] * ko_s[m]
+            k[self.U_GTT][m] += -2.0 * g_tt[m] * ko_s[m]
+        else:
+            ko_b = np.zeros_like(b)
+            for fx in rhsfilters:
+                ko_b += fx.filter(b)
+            self._rhs_b[:] += ko_b
+            inv_b = np.zeros_like(b)
+            pos = m & np.isfinite(b) & (np.abs(b) > 1e-30)
+            inv_b[pos] = 1.0 / b[pos]
+            k[self.U_GRR][m] += -2.0 * a[m] * inv_b[m] * ko_b[m]
+            k[self.U_GTT][m] += r2[m] * ko_b[m]
+
 
 @njit
 def find_ah_zero(f: np.ndarray, x: np.ndarray, x1: float, x2: float):
@@ -1400,3 +1633,115 @@ def set_inner_regularity(u, ng, parity=1):
     Apply inner boundary condition at the origin.
     """
     u[:ng] = parity * u[2 * ng - 1 : ng - 1 : -1]
+
+class RK4DetReduction(RK4):
+    """RK4 that evolves s (B) or b (A) and reconstructs a, g_tt after each stage."""
+
+    def __init__(self, e, g):
+        super().__init__(e, g)
+        n = len(g.xi[0])
+        self.s0 = np.zeros(n)
+        self.b0 = np.zeros(n)
+        self.ks = [np.zeros(n) for _ in range(4)]
+        self.kb = [np.zeros(n) for _ in range(4)]
+
+    def _write_metric_from_reduced(self, e, u, g, s=None, b=None):
+        r = g.xi[0]
+        r2 = r * r
+        m = np.abs(r) > 1e-14
+        if e.det_reduction == "B":
+            e._s[:] = s
+            u[e.U_GRR][m] = np.exp(4.0 * s[m])
+            u[e.U_GTT][m] = np.exp(-2.0 * s[m]) * r2[m]
+        else:
+            e._b[:] = b
+            good = m & np.isfinite(b) & (b > 0.0)
+            u[e.U_GRR][good] = 1.0 / (b[good] ** 2)
+            u[e.U_GTT][m] = b[m] * r2[m]
+
+    def _stage_update(self, e, g, dt, coeff, k, ki, u0, us, s_stage=None, b_stage=None):
+        for i in range(len(e.u)):
+            if i in (e.U_GRR, e.U_GTT):
+                continue
+            us[i][:] = u0[i][:] + coeff * dt * k[i][:]
+        if e.det_reduction == "B":
+            self._write_metric_from_reduced(e, us, g, s=s_stage)
+        else:
+            self._write_metric_from_reduced(e, us, g, b=b_stage)
+        if e.apply_bc == BCType.FUNCTION:
+            e.apply_bcs(us, g)
+
+    def step(self, e, g, dt):
+        nu = len(e.u)
+        k1, k2, k3, k4 = self.k1, self.k2, self.k3, self.k4
+        us, u0 = self.us, e.u
+        r = g.xi[0]
+        r2 = r * r
+        m = np.abs(r) > 1e-14
+        b0, s0, _ = e._b_s_from_metric(u0[e.U_GRR], u0[e.U_GTT], r)
+        self.s0[:] = s0
+        self.b0[:] = b0
+        e._s[:] = s0
+        e._b[:] = b0
+
+        def dissipate_and_capture(k, u):
+            # rhs() already stored _rhs_s / _rhs_b; KO is added in place.
+            e.add_metric_reduction_dissipation(k, u, g)
+
+        # Stage 1
+        e.rhs(k1, u0, g)
+        dissipate_and_capture(k1, u0)
+        if e.det_reduction == "B":
+            self.ks[0][:] = e._rhs_s
+            s_st = self.s0 + 0.5 * dt * self.ks[0]
+            self._stage_update(e, g, dt, 0.5, k1, 0, u0, us, s_stage=s_st)
+        else:
+            self.kb[0][:] = e._rhs_b
+            b_st = self.b0 + 0.5 * dt * self.kb[0]
+            self._stage_update(e, g, dt, 0.5, k1, 0, u0, us, b_stage=b_st)
+
+        # Stage 2
+        e.rhs(k2, us, g)
+        dissipate_and_capture(k2, us)
+        if e.det_reduction == "B":
+            self.ks[1][:] = e._rhs_s
+            s_st = self.s0 + 0.5 * dt * self.ks[1]
+            self._stage_update(e, g, dt, 0.5, k2, 1, u0, us, s_stage=s_st)
+        else:
+            self.kb[1][:] = e._rhs_b
+            b_st = self.b0 + 0.5 * dt * self.kb[1]
+            self._stage_update(e, g, dt, 0.5, k2, 1, u0, us, b_stage=b_st)
+
+        # Stage 3
+        e.rhs(k3, us, g)
+        dissipate_and_capture(k3, us)
+        if e.det_reduction == "B":
+            self.ks[2][:] = e._rhs_s
+            s_st = self.s0 + dt * self.ks[2]
+            self._stage_update(e, g, dt, 1.0, k3, 2, u0, us, s_stage=s_st)
+        else:
+            self.kb[2][:] = e._rhs_b
+            b_st = self.b0 + dt * self.kb[2]
+            self._stage_update(e, g, dt, 1.0, k3, 2, u0, us, b_stage=b_st)
+
+        # Stage 4 + combine
+        e.rhs(k4, us, g)
+        dissipate_and_capture(k4, us)
+        for i in range(nu):
+            if i in (e.U_GRR, e.U_GTT):
+                continue
+            u0[i][:] += dt / 6.0 * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i])
+        if e.det_reduction == "B":
+            self.ks[3][:] = e._rhs_s
+            s_new = self.s0 + dt / 6.0 * (
+                self.ks[0] + 2.0 * self.ks[1] + 2.0 * self.ks[2] + self.ks[3]
+            )
+            self._write_metric_from_reduced(e, u0, g, s=s_new)
+        else:
+            self.kb[3][:] = e._rhs_b
+            b_new = self.b0 + dt / 6.0 * (
+                self.kb[0] + 2.0 * self.kb[1] + 2.0 * self.kb[2] + self.kb[3]
+            )
+            self._write_metric_from_reduced(e, u0, g, b=b_new)
+        if e.apply_bc == BCType.FUNCTION:
+            e.apply_bcs(u0, g)

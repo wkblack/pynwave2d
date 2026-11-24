@@ -1,0 +1,33 @@
+Nt = 20000
+Nx = 10000
+Xmin = -100.0
+Xmax = 100.0
+
+NGhost = 3
+cfl = 0.10
+eta = 2.0
+D1 = "E642"
+D2 = "E642"
+
+BHMask = false
+BHMaskPos = 0.0
+BHMaskWidth = 0.02
+
+Filter = "KO6"
+FilterKOsigma = 0.5
+FilterBoundary = true
+
+Mass = 1.0
+collapsed_lapse = true
+initial_data = "Puncture"
+
+gauge_lapse       = "1+log"
+gauge_lapse_k     = 2.0
+gauge_lapse_kappa = 1.0
+gauge_eta         = "invshift_floor"
+eta_R             = 50.0
+eta_MB_R0         = 1.31241
+
+output_dir        = "output_eta_invshift_floor"
+output_interval   = 2000
+print_interval    = 20
