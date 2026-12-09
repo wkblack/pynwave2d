@@ -148,6 +148,8 @@ def init_derivative_operators(r, params):
 
     if mask_bh and len(d1_list) != 2:
         raise TypeError("D1 must be a list of two operators for BHMask")
+    if mask_bh and len(d2_list) != 2:
+        raise TypeError("D2 must be a list of two operators for BHMask")
 
     print(f"init_derivative_operators>>  d1_param = {d1_param}")
     print(f"init_derivative_operators>>  d2_param = {d2_param}")
