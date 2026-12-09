@@ -261,7 +261,7 @@ class ExplicitFirst642_1D(FirstDerivative1D):
 
 class ExplicitSecond642_1D(SecondDerivative1D):
     def __init__(self, dx):
-        self.type = DerivType.D1_E642
+        self.type = DerivType.D2_E642
         super().__init__(dx)
 
     def get_type(self):
