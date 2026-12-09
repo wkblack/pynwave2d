@@ -1319,13 +1319,20 @@ class BSSN(Equations):
                 - 2.0 * Kbar_tt / g_tt[i]
             )
 
-        # Find location of the horizon--march from the outside.
-        rin = 0.25 * r0
-        rout = 4.0 * r0
-        rh = find_ah_zero(rTheta, r, rin, rout)
-        if rh != None:
-            gtt_h = linear_interpolation(g_tt, r, rh)
-            chi_h = linear_interpolation(chi, r, rh)
+        # Intersect the search interval with physical sample support. Ghosts
+        # enter the spatial derivatives but cannot bracket a reported horizon.
+        ng = g.get_nghost()
+        physical = slice(ng, N - ng)
+        r_phys = r[physical]
+        rh = None
+        if r_phys.size:
+            rin = max(0.25 * r0, r_phys[0])
+            rout = min(4.0 * r0, r_phys[-1])
+            if rin <= rout:
+                rh = find_ah_zero(rTheta[physical], r_phys, rin, rout)
+        if rh is not None:
+            gtt_h = linear_interpolation(g_tt[physical], r_phys, rh)
+            chi_h = linear_interpolation(chi[physical], r_phys, rh)
             area_h = 4.0 * np.pi * gtt_h / chi_h
             mass_h = np.sqrt(area_h / (16.0 * np.pi))
         else:
@@ -1336,54 +1343,49 @@ class BSSN(Equations):
 
 @njit
 def find_ah_zero(f: np.ndarray, x: np.ndarray, x1: float, x2: float):
+    """Find an in-interval zero of linearly interpolated samples.
+
+    x is an ascending coordinate array. Either order of the two bounds is
+    accepted. Start from the bound farther from zero (the upper bound on a
+    tie). An exact nodal zero or a cell with two finite, opposite-sign
+    samples can supply a root. No crossing is inferred from same-sign
+    samples, and no root is reported outside the closed search interval.
     """
-    Find zero of the function f, moving from the outer part of the grid.
-    This is written for finding the apparent horizon from the null-ray expansion.
-
-    Parameters:
-        f = function to find zero
-        x =  coordinate array
-        x1 = lower bound of root
-        x2 = upper bound of root
-
-    Note:  The routine returns "None" if:
-       (1) the bounds are not on the grid,
-       (2) no root of f is found
-    """
-
-    xmin = x[0]
-    xmax = x[-1]
-    if not (xmin <= x1 <= xmax) or not (xmin <= x2 <= xmax):
-        print(f"...find_ah_zero: x1={x1} and x2={x2} are out of range.")
+    if x.size == 0 or f.size != x.size:
+        return None
+    if not np.isfinite(x1) or not np.isfinite(x2):
+        return None
+    lo, hi = min(x1, x2), max(x1, x2)
+    if not (x[0] <= lo <= hi <= x[-1]):
         return None
 
-    dx = x[1] - x[0]
-    k1 = int((x1 - xmin) / dx)
-    k2 = int((x2 - xmin) / dx)
-    if abs(x1) > abs(x2):
-        kout, kin = k1, k2
-        xout, xin = x1, x2
+    # Include the endpoint support of a partial cell on either side; if a
+    # bound is already a node, no support beyond that bound is needed.
+    k_lo = np.searchsorted(x, lo, side="right") - 1
+    k_hi = np.searchsorted(x, hi, side="left")
+    if abs(hi) >= abs(lo):
+        k, stop, step = k_hi, k_lo, -1
     else:
-        kout, kin = k2, k1
-        xout, xin = x2, x1
-    if xout > xin:
-        for k in range(kout, kin, -1):
-            if f[k] == 0.0 and min(x1, x2) <= x[k] <= max(x1, x2):
-                return x[k]
-            if f[k] * f[k - 1] < 0:
-                # Linear interpolation for zero crossing
-                xzero = x[k] - f[k] * (x[k] - x[k - 1]) / (f[k] - f[k - 1])
+        k, stop, step = k_lo, k_hi, 1
+
+    while True:
+        if f[k] == 0.0 and lo <= x[k] <= hi:
+            return x[k]
+        if k == stop:
+            break
+        j = k + step
+        f0, f1 = f[k], f[j]
+        if np.isfinite(f0) and np.isfinite(f1) and (
+            (f0 < 0.0 < f1) or (f1 < 0.0 < f0)
+        ):
+            # Do not multiply signs or subtract unscaled extreme samples.
+            scale = max(abs(f0), abs(f1))
+            a, b = abs(f0) / scale, abs(f1) / scale
+            fraction = a / (a + b)
+            xzero = (1.0 - fraction) * x[k] + fraction * x[j]
+            if lo <= xzero <= hi:
                 return xzero
-    else:
-        for k in range(kout, kin):
-            if f[k] == 0.0 and min(x1, x2) <= x[k] <= max(x1, x2):
-                return x[k]
-            if f[k] * f[k + 1] < 0:
-                # Linear interpolation for zero crossing
-                xzero = x[k] - f[k] * (x[k] - x[k + 1]) / (f[k] - f[k + 1])
-                return xzero
-    if f[kin] == 0.0 and min(x1, x2) <= x[kin] <= max(x1, x2):
-        return x[kin]
+        k = j
     return None
 
 
