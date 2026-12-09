@@ -179,7 +179,7 @@ class NCompactFilter(Filter1D):
                 self.Pbands,
                 self.P,
                 rhs,
-                overwrite_ab=self.overwrite,
+                overwrite_ab=False,
                 check_finite=self.checkf,
             )
         else:
