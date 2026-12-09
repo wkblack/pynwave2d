@@ -112,14 +112,26 @@ def main(parfile):
 
     eqs.cal_constraints(eqs.u, g)
     rbh_guess = 0.7
-    rbh, mbh, rTheta = eqs.find_horizon(g, rbh_guess)
+    ah_startup = params.get("ah_startup", "legacy")
+    if ah_startup not in ("legacy", "analytic", "strict"):
+        raise ValueError("ah_startup must be legacy, analytic or strict")
+    startup = None if ah_startup == "legacy" else (
+        params["initial_data"], params.get("ef_stuff_radius", 1.8)
+    )
+    rbh, mbh, rTheta = eqs.find_horizon(g, rbh_guess, startup=startup)
+    if rbh is None and ah_startup == "strict":
+        raise RuntimeError("No supported outer horizon at analytic startup")
     horizon_found = rbh is not None and np.isfinite(rbh) and rbh > 0.0
+    horizon_tracking_seeded = ah_startup == "legacy" or bool(horizon_found)
+    if not horizon_tracking_seeded:
+        print("No trusted outgoing root measured at startup; AH tracking is unseeded.")
     rbh, mbh, rbh_guess, mask_radius = update_horizon_tracking(
         rbh, mbh, rbh_guess, 0.0
     )
     eqs.set_ah(rbh, mbh)
     bhpts = int(rbh * len(r) / (r[-1] - r[0]))
-    print(f"Horizon(s) found at {rbh:03f} with masses {mbh:03f} and bhpts={bhpts:d}")
+    if ah_startup == "legacy" or horizon_found:
+        print(f"Horizon(s) found at {rbh:03f} with masses {mbh:03f} and bhpts={bhpts:d}")
     rmask = params.get("bhmask_outer_radius", 75.0)
     bhmask = np.ones(Nr, dtype=int)
     butil.set_bhmask(bhmask, r, mask_radius, rmask)
@@ -174,16 +186,20 @@ def main(parfile):
         time += dt
         if i % print_interval == 0 or i % output_interval == 0:
             eqs.cal_constraints(eqs.u, g)
-            rbh, mbh, rTheta = eqs.find_horizon(g, rbh_guess)
+            if horizon_tracking_seeded:
+                rbh, mbh, rTheta = eqs.find_horizon(g, rbh_guess)
+            else:
+                rbh, mbh = None, None
             horizon_found = rbh is not None and np.isfinite(rbh) and rbh > 0.0
             rbh, mbh, rbh_guess, mask_radius = update_horizon_tracking(
                 rbh, mbh, rbh_guess, mask_radius
             )
             eqs.set_ah(rbh, mbh)
             bhpts = int(rbh * len(r) / (r[-1] - r[0]))
-            print(
-                f"Horizon(s) found at {rbh:.03f} with masses {mbh:03f} and pts (radius)={bhpts:d}."
-            )
+            if ah_startup == "legacy" or horizon_found:
+                print(
+                    f"Horizon(s) found at {rbh:.03f} with masses {mbh:03f} and pts (radius)={bhpts:d}."
+                )
             butil.set_bhmask(bhmask, r, mask_radius, rmask)
         if i % print_interval == 0:
             hamnorm = l2norm_mask(eqs.C[0], dr, bhmask)
