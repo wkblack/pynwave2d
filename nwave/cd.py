@@ -539,7 +539,7 @@ def _coeffs_D1_ME44():
     Lbands = (0, 0)
     Rbands = (2, 2)
     Lmat = [Lcoeff, [Lcoeffb0, Lcoeffb1], Lbands, -1]
-    Rmat = [Rcoeff, [Rcoeffb0, Rcoeffb1], Rbands, 1]
+    Rmat = [Rcoeff, [Rcoeffb0, Rcoeffb1], Rbands, -1]
     return Lmat, Rmat
 
 
@@ -569,7 +569,7 @@ def _coeffs_D1_ME642():
     Lbands = (0, 0)
     Rbands = (3, 3)
     Lmat = [Lcoeff, [Lcoeffb0, Lcoeffb1, Lcoeffb2], Lbands, -1]
-    Rmat = [Rcoeff, [Rcoeffb0, Rcoeffb1, Rcoeffb2], Rbands, 1]
+    Rmat = [Rcoeff, [Rcoeffb0, Rcoeffb1, Rcoeffb2], Rbands, -1]
     return Lmat, Rmat
 
 
