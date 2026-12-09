@@ -1,4 +1,5 @@
 import numpy as np
+from startup_selector import select_startup_root
 import sys
 import os
 import csv
@@ -1292,7 +1293,7 @@ class BSSN(Equations):
         Gamcon[:nghost] = 0.0
         Gamcon[-nghost:] = 0.0
 
-    def find_horizon(self, g: Grid, r0):
+    def find_horizon(self, g: Grid, r0, *, startup=None):
         if r0 is None or not np.isfinite(r0) or r0 <= 0.0:
             r0 = 1.0
 
@@ -1325,7 +1326,12 @@ class BSSN(Equations):
         physical = slice(ng, N - ng)
         r_phys = r[physical]
         rh = None
-        if r_phys.size:
+        if startup is not None:
+            initial_data, stuff_radius = startup
+            rh = select_startup_root(
+                r_phys, rTheta[physical], self.M, initial_data, stuff_radius
+            )
+        elif r_phys.size:
             rin = max(0.25 * r0, r_phys[0])
             rout = min(4.0 * r0, r_phys[-1])
             if rin <= rout:
@@ -1387,6 +1393,7 @@ def find_ah_zero(f: np.ndarray, x: np.ndarray, x1: float, x2: float):
                 return xzero
         k = j
     return None
+
 
 
 def extrapolate_func(u, order=4):
