@@ -103,7 +103,12 @@ def main(parfile):
     output_interval = params["output_interval"] * (1 << level)
     print_interval = params["print_interval"] * (1 << level)
 
-    os.makedirs(output_dir, exist_ok=True)
+    try:
+        os.makedirs(output_dir, exist_ok=False)
+    except FileExistsError as exc:
+        raise FileExistsError(
+            f"Output path already exists: {output_dir}. Choose a fresh output_dir."
+        ) from exc
 
     Nt = params["Nt"] * (1 << level)
     time = 0.0
