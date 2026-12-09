@@ -71,12 +71,16 @@ def verify_params(params):
         raise ValueError("cfl must be less than 1.0")
     if params["Nt"] <= 0:
         raise ValueError("Nt must be positive")
-    if params["output_interval"] <= 0:
-        raise ValueError("output_interval must be positive")
-    if params["print_interval"] <= 0:
-        raise ValueError("print_interval must be positive")
+    for key in ("output_interval", "print_interval"):
+        value = params[key]
+        if not (
+            (type(value) is int or (type(value) is float and value.is_integer()))
+            and value > 0
+        ):
+            raise ValueError(f"{key} must be a positive whole number of steps")
+        params[key] = int(value)
     if params["output_interval"] < params["print_interval"]:
-        raise ValueError("output_interval must be greater than print_interval")
+        raise ValueError("output_interval must be at least print_interval")
     if params["output_dir"] == "":
         raise ValueError("output_dir must be a non-empty string")
     if params["Mass"] <= 0.0:
