@@ -1,0 +1,38 @@
+# migrated by migrate_params.py from the pre-registry format
+Nt = 20000
+Nx = 10000
+Xmin = -100.0
+Xmax = 100.0
+NGhost = 3
+cfl = 0.1
+D1 = "E642"
+D2 = "E642"
+BHMask = false
+BHMaskPos = 0.0
+BHMaskWidth = 0.02
+Mass = 1.0
+collapsed_lapse = true
+initial_data = "Puncture"
+enforce_det = false  # pinned 2026-11-24: recorded before PR #17 (default on); keeps these results reproducible
+output_dir = "output_conv_telc2_m"
+output_interval = 500
+print_interval = 100
+bhmask_outer_radius = 60.0
+
+[lapse]
+type = "telegrapher"
+c = 2.0
+mu = 1.0
+mu2_sign = 0.0
+mu2_ref = "chi"
+mu2_gate = "none"
+
+[shift_damping]
+type = "constant"
+eta = 2.0
+
+[[filters]]
+type = "KO6"
+apply = "Rhs"
+sigma = 0.5
+filter_boundary = true
